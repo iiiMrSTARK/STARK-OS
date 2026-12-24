@@ -1,259 +1,120 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>STARK OS // MATRIX DECRYPT PROTOCOL</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STARK OS // Protocole d'Accès Sécurisé</title>
+  <style>
+    :root {
+      --bg: #030712;
+      --panel: rgba(8, 20, 38, 0.85);
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.25);
+      --green: #00ff9d;
+      --red: #ff2e4c;
+      --text: #e0f7fa;
+    }
 
-    <style>
-        :root {
-            --bg-deep: #04070e;
-            --cyan: #00e5ff;
-            --blue: #0077ff;
-            --green: #00ffa3;
-            --gold: #ffb703;
-            --danger: #ff2a55;
-            --panel-bg: rgba(6, 13, 27, 0.82);
-        }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, monospace, sans-serif; }
 
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
+    body {
+      background: radial-gradient(circle at center, #07192f 0%, #02050c 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      user-select: none;
+    }
 
-        body {
-            background-color: var(--bg-deep);
-            color: #e6f7ff;
-            font-family: 'Share Tech Mono', monospace;
-            min-height: 100vh;
-            margin: 0;
-            overflow-x: hidden;
-        }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
 
-        .font-orbitron {
-            font-family: 'Orbitron', sans-serif;
-        }
+    .screen {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 900px;
+      padding: 20px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: fadeIn 0.5s ease;
+    }
 
-        /* Background Cyber Grid & Ambient Lighting */
-        .cyber-grid {
-            position: fixed;
-            inset: 0;
-            background-image:
-                linear-gradient(to right, rgba(0, 229, 255, 0.055) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(0, 119, 255, 0.055) 1px, transparent 1px);
-            background-size: 40px 40px;
-            z-index: -2;
-            mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 92%);
-        }
+    .screen.active { display: flex; }
 
-        .cyber-glow {
-            position: fixed;
-            inset: 0;
-            background:
-                radial-gradient(circle at 50% 25%, rgba(0, 229, 255, 0.14), transparent 55%),
-                radial-gradient(circle at 80% 80%, rgba(0, 119, 255, 0.12), transparent 50%),
-                radial-gradient(circle at 15% 85%, rgba(0, 255, 163, 0.05), transparent 45%);
-            z-index: -1;
-            pointer-events: none;
-        }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-        .scanlines {
-            position: fixed;
-            inset: 0;
-            background: linear-gradient(
-                to bottom,
-                rgba(255, 255, 255, 0) 50%,
-                rgba(0, 0, 0, 0.2) 50%
-            );
-            background-size: 100% 4px;
-            z-index: 40;
-            pointer-events: none;
-            opacity: 0.24;
-        }
+    /* Arc Reactor */
+    .reactor {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      border: 4px solid var(--cyan);
+      box-shadow: 0 0 25px var(--cyan), inset 0 0 25px var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      position: relative;
+      animation: pulse 2.5s infinite ease-in-out;
+    }
 
-        /* Glassmorphism HUD Panel */
-        .hud-panel {
-            background: var(--panel-bg);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(0, 229, 255, 0.32);
-            box-shadow: 0 12px 45px rgba(0, 0, 0, 0.72), inset 0 0 22px rgba(0, 229, 255, 0.05);
-            position: relative;
-        }
-        .hud-panel::before, .hud-panel::after {
-            content: '';
-            position: absolute;
-            width: 14px;
-            height: 14px;
-            border-color: var(--cyan);
-            border-style: solid;
-            pointer-events: none;
-        }
-        .hud-panel::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
-        .hud-panel::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+    .reactor::before {
+      content: '';
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 3px dashed var(--cyan);
+      animation: spin 10s linear infinite;
+    }
 
-        .glow-cyan { text-shadow: 0 0 16px rgba(0, 229, 255, 0.75); }
-        .glow-green { text-shadow: 0 0 14px rgba(0, 255, 163, 0.75); }
-        .glow-gold { text-shadow: 0 0 14px rgba(255, 183, 3, 0.65); }
+    .reactor::after {
+      content: '';
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan);
+    }
 
-        /* Buttons */
-        .stark-btn {
-            background: linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(0, 119, 255, 0.2));
-            border: 1px solid rgba(0, 229, 255, 0.7);
-            color: var(--cyan);
-            font-family: 'Orbitron', sans-serif;
-            letter-spacing: 0.12em;
-            transition: all 0.22s ease;
-            box-shadow: 0 0 18px rgba(0, 229, 255, 0.18);
-        }
-        .stark-btn:hover {
-            background: linear-gradient(135deg, rgba(0, 229, 255, 0.28), rgba(0, 119, 255, 0.36));
-            box-shadow: 0 0 28px rgba(0, 229, 255, 0.55);
-            transform: translateY(-1px);
-            color: #fff;
-        }
-        .stark-btn:active { transform: scale(0.97); }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 20px var(--cyan), inset 0 0 20px var(--cyan); }
+      50% { box-shadow: 0 0 40px var(--cyan), inset 0 0 35px var(--cyan); }
+    }
 
-        /* Arc Reactor Animations */
-        .spin-slow { animation: spin 16s linear infinite; transform-origin: center; }
-        .spin-rev { animation: spinRev 10s linear infinite; transform-origin: center; }
-        .pulse-core { animation: pulseCore 2.2s ease-in-out infinite; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        @keyframes spinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-        @keyframes pulseCore {
-            0%, 100% { filter: drop-shadow(0 0 10px var(--cyan)); opacity: 0.88; }
-            50% { filter: drop-shadow(0 0 30px var(--cyan)); opacity: 1; }
-        }
+    h1 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      letter-spacing: 6px;
+      color: var(--cyan);
+      text-shadow: 0 0 15px rgba(0, 240, 255, 0.7);
+      margin-bottom: 10px;
+    }
 
-        /* Login Feedback */
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-10px); }
-            40%, 80% { transform: translateX(10px); }
-        }
-        .shake { animation: shake 0.4s ease-in-out; }
-        .flash-error {
-            border-color: var(--danger) !important;
-            box-shadow: 0 0 35px rgba(255, 42, 85, 0.55), inset 0 0 20px rgba(255, 42, 85, 0.2) !important;
-        }
-        .flash-success {
-            border-color: var(--green) !important;
-            box-shadow: 0 0 40px rgba(0, 255, 163, 0.65), inset 0 0 25px rgba(0, 255, 163, 0.2) !important;
-        }
+    .subtitle {
+      font-size: 0.9rem;
+      letter-spacing: 3px;
+      opacity: 0.75;
+      margin-bottom: 30px;
+      text-transform: uppercase;
+    }
 
-        /* Typewriter Cursor */
-        .cursor-blink {
-            display: inline-block;
-            width: 8px;
-            height: 1.05em;
-            background: var(--cyan);
-            vertical-align: middle;
-            margin-left: 3px;
-            animation: blink 0.8s step-end infinite;
-        }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-
-        /* 16x16 Matrix Grid */
-        .matrix-wrapper {
-            width: 100%;
-            overflow-x: auto;
-            display: flex;
-            justify-content: center;
-            padding: 4px 0;
-        }
-        #word-grid {
-            display: grid;
-            grid-template-columns: repeat(16, minmax(26px, 1fr));
-            gap: 3px;
-            width: 100%;
-            max-width: 660px;
-            min-width: 440px;
-            user-select: none;
-            touch-action: none;
-        }
-        .grid-cell {
-            aspect-ratio: 1 / 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Orbitron', sans-serif;
-            font-weight: 700;
-            font-size: clamp(0.72rem, 1.55vw, 1.02rem);
-            background: rgba(0, 119, 255, 0.08);
-            border: 1px solid rgba(0, 229, 255, 0.18);
-            color: #c9f2ff;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease;
-        }
-        .grid-cell:hover {
-            background: rgba(0, 229, 255, 0.22);
-            border-color: rgba(0, 229, 255, 0.65);
-            color: #fff;
-        }
-        .grid-cell.selecting {
-            background: rgba(0, 229, 255, 0.45);
-            border-color: var(--cyan);
-            color: #fff;
-            box-shadow: 0 0 14px rgba(0, 229, 255, 0.9);
-            transform: scale(1.08);
-            z-index: 2;
-        }
-        .grid-cell.found {
-            background: linear-gradient(135deg, rgba(0, 229, 255, 0.35), rgba(0, 255, 163, 0.28));
-            border-color: var(--cyan);
-            color: #ffffff;
-            box-shadow: 0 0 12px rgba(0, 229, 255, 0.72), inset 0 0 8px rgba(0, 229, 255, 0.35);
-            text-shadow: 0 0 8px rgba(0, 229, 255, 1);
-        }
-        .grid-cell.hint-flash {
-            background: rgba(255, 183, 3, 0.75) !important;
-            border-color: var(--gold) !important;
-            color: #fff !important;
-            box-shadow: 0 0 22px var(--gold) !important;
-            animation: hintPulse 0.45s ease-in-out infinite alternate;
-            z-index: 5;
-        }
-        @keyframes hintPulse {
-            from { transform: scale(1); }
-            to { transform: scale(1.22); }
-        }
-
-        /* Screen Switching */
-        .screen {
-            display: none;
-            opacity: 0;
-            transition: opacity 0.35s ease;
-        }
-        .screen.active {
-            display: flex;
-            opacity: 1;
-        }
-
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.35); }
-        ::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.38); border-radius: 3px; }
-    </style>
-</head>
-<body class="flex flex-col min-h-screen relative">
-
-    <div class="cyber-grid"></div>
-    <div class="cyber-glow"></div>
-    <div class="scanlines"></div>
-
-    <!-- Lecteur audio caché pour le MP3 personnalisé de l'Admin -->
-    <audio id="custom-audio" loop></audio>
-
-    <!-- Bouton discret Admin flottant en haut à droite (visible uniquement pour STARK) -->
-    <button
-        id="floating-admin-btn"
-        onclick="openAdminModal()"
-        class="hidden fixed top-4 right-4 z-40 px-3.5 py-2 rounded-lg border border-[#ffb703]/60 bg-black/70 backdrop-blur-md text-[#ffb703] hover:bg-[#ffb703]/20 font-orbitron text-[11px] tracking-widest uppercase transition shadow-[0_0_16px_rgba(255,183,3,0.22)] cursor-pointer"
-    >
-        ⚙ PANNE
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--
