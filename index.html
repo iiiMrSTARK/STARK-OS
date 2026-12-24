@@ -5,116 +5,578 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>STARK OS // Protocole d'Accès Sécurisé</title>
   <style>
-    :root {
-      --bg: #030712;
-      --panel: rgba(8, 20, 38, 0.85);
-      --cyan: #00f0ff;
-      --cyan-dim: rgba(0, 240, 255, 0.25);
-      --green: #00ff9d;
-      --red: #ff2e4c;
-      --text: #e0f7fa;
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, monospace, sans-serif; }
-
     body {
-      background: radial-gradient(circle at center, #07192f 0%, #02050c 100%);
-      color: var(--text);
+      background: radial-gradient(circle at center, #08203a 0%, #02050b 100%);
+      color: #e0f7fa;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow-x: hidden;
+      padding: 16px;
       user-select: none;
     }
-
     .grid-bg {
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
-      background-size: 40px 40px;
+        linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+      background-size: 38px 38px;
       pointer-events: none;
       z-index: 0;
     }
-
     .screen {
       position: relative;
-      z-index: 1;
+      z-index: 2;
       width: 100%;
-      max-width: 900px;
-      padding: 20px;
+      max-width: 960px;
       display: none;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      animation: fadeIn 0.5s ease;
     }
-
     .screen.active { display: flex; }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
 
     /* Arc Reactor */
     .reactor {
-      width: 130px;
-      height: 130px;
+      width: 136px;
+      height: 136px;
       border-radius: 50%;
-      border: 4px solid var(--cyan);
-      box-shadow: 0 0 25px var(--cyan), inset 0 0 25px var(--cyan);
+      border: 4px solid #00f0ff;
+      box-shadow: 0 0 28px #00f0ff, inset 0 0 28px #00f0ff;
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 24px;
       position: relative;
-      animation: pulse 2.5s infinite ease-in-out;
+      animation: pulse 2.4s infinite ease-in-out;
     }
-
     .reactor::before {
       content: '';
-      width: 82px;
-      height: 82px;
+      width: 86px;
+      height: 86px;
       border-radius: 50%;
-      border: 3px dashed var(--cyan);
-      animation: spin 10s linear infinite;
+      border: 3px dashed #00f0ff;
+      animation: spin 9s linear infinite;
     }
-
     .reactor::after {
       content: '';
       position: absolute;
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan);
+      background: #ffffff;
+      box-shadow: 0 0 20px #00f0ff, 0 0 42px #00f0ff;
     }
-
     @keyframes spin { 100% { transform: rotate(360deg); } }
     @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 20px var(--cyan), inset 0 0 20px var(--cyan); }
-      50% { box-shadow: 0 0 40px var(--cyan), inset 0 0 35px var(--cyan); }
+      0%, 100% { box-shadow: 0 0 20px #00f0ff, inset 0 0 20px #00f0ff; }
+      50% { box-shadow: 0 0 42px #00f0ff, inset 0 0 36px #00f0ff; }
     }
 
     h1 {
-      font-size: clamp(1.8rem, 4vw, 2.8rem);
-      letter-spacing: 6px;
-      color: var(--cyan);
-      text-shadow: 0 0 15px rgba(0, 240, 255, 0.7);
-      margin-bottom: 10px;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      letter-spacing: 7px;
+      color: #00f0ff;
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.75);
+      margin-bottom: 8px;
     }
-
     .subtitle {
       font-size: 0.9rem;
       letter-spacing: 3px;
-      opacity: 0.75;
+      opacity: 0.8;
       margin-bottom: 30px;
       text-transform: uppercase;
     }
-
     .card {
-      background: var(--panel);
-      border: 1px solid var(--
+      background: rgba(6, 18, 34, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 12px;
+      padding: 28px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.14);
+    }
+    .btn {
+      background: transparent;
+      color: #00f0ff;
+      border: 2px solid #00f0ff;
+      padding: 13px 30px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+    }
+    .btn:hover { background: #00f0ff; color: #020814; box-shadow: 0 0 24px #00f0ff; }
+    .btn-small { padding: 7px 14px; font-size: 0.78rem; letter-spacing: 1px; }
+
+    input[type="password"] {
+      width: 100%;
+      background: #020b16;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      color: #00f0ff;
+      padding: 14px;
+      font-size: 1.15rem;
+      letter-spacing: 4px;
+      text-align: center;
+      border-radius: 6px;
+      outline: none;
+      margin: 16px 0;
+    }
+    input[type="password"]:focus { border-color: #00f0ff; box-shadow: 0 0 14px rgba(0, 240, 255, 0.4); }
+    .error-msg { color: #ff3b5c; font-size: 0.88rem; min-height: 22px; margin-top: 10px; letter-spacing: 1px; }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border: 1px solid #00f0ff;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      color: #00f0ff;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .typewriter {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      min-height: 105px;
+      margin: 16px 0 24px;
+      text-align: left;
+      border-left: 3px solid #00f0ff;
+      padding-left: 14px;
+    }
+
+    /* Word Search */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: #00f0ff;
+    }
+    .matrix-layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      align-items: flex-start;
+      width: 100%;
+      margin-top: 14px;
+    }
+    .grid-wrap {
+      background: rgba(6, 18, 34, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 10px;
+      padding: 10px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(18, 26px);
+      gap: 2px;
+    }
+    .cell {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #e0f7fa;
+      background: rgba(0, 240, 255, 0.06);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .cell:hover { background: rgba(0, 240, 255, 0.28); }
+    .cell.selected { background: #00f0ff; color: #020814; }
+    .cell.found { background: rgba(0, 255, 157, 0.28); color: #00ff9d; border: 1px solid #00ff9d; }
+
+    .word-list {
+      background: rgba(6, 18, 34, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 10px;
+      padding: 16px;
+      min-width: 220px;
+      text-align: left;
+    }
+    .word-list h3 {
+      font-size: 0.88rem;
+      letter-spacing: 2px;
+      color: #00f0ff;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.25);
+      padding-bottom: 6px;
+    }
+    .word-item { font-size: 0.86rem; letter-spacing: 1px; padding: 4px 0; }
+    .word-item.done { color: #00ff9d; text-decoration: line-through; opacity: 0.7; }
+
+    /* Admin Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+      padding: 20px;
+    }
+    .modal-bg.active { display: flex; }
+    .modal {
+      background: #061325;
+      border: 1px solid #00f0ff;
+      border-radius: 12px;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      text-align: left;
+    }
+
+    @media (max-width: 600px) {
+      .word-grid { grid-template-columns: repeat(18, 19px); gap: 1px; }
+      .cell { width: 19px; height: 19px; font-size: 0.68rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <!-- 1. ÉCRAN D'ENTRÉE -->
+  <section id="screen-entry" class="screen active">
+    <div class="reactor"></div>
+    <h1>STARK OS</h1>
+    <p class="subtitle">Stark Industries // Protocole d'Accès Sécurisé</p>
+    <button class="btn" id="btn-enter">ACCÉDER AU SYSTÈME</button>
+  </section>
+
+  <!-- 2. MOT DE PASSE -->
+  <section id="screen-auth" class="screen">
+    <div class="card">
+      <div class="badge">Authentification Requise</div>
+      <h2 style="letter-spacing:3px; color:#00f0ff;">IDENTIFICATION</h2>
+      <p style="font-size:0.85rem; opacity:0.75; margin-top:8px;">Entrez votre clé d'accès personnelle</p>
+      <input type="password" id="input-pwd" placeholder="MOT DE PASSE" autocomplete="off">
+      <button class="btn" id="btn-login" style="width:100%;">VÉRIFIER</button>
+      <div class="error-msg" id="auth-error"></div>
+    </div>
+  </section>
+
+  <!-- 3. MESSAGE D'ACCUEIL -->
+  <section id="screen-welcome" class="screen">
+    <div class="card">
+      <div class="badge" id="welcome-role"></div>
+      <h2 id="welcome-name" style="letter-spacing:3px; color:#00f0ff;"></h2>
+      <div class="typewriter" id="welcome-msg"></div>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn" id="btn-next">SUIVANT</button>
+        <button class="btn btn-small" id="btn-admin-open" style="display:none; border-color:#00ff9d; color:#00ff9d;">PANNEAU ADMIN</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. MATRICE 18x18 -->
+  <section id="screen-matrix" class="screen">
+    <div class="top-bar">
+      <span id="matrix-user">UTILISATEUR : --</span>
+      <span>TROUVÉS : <strong id="found-count">0</strong> / 12</span>
+      <button class="btn btn-small" id="btn-reset-sel">EFFACER SÉLECTION</button>
+    </div>
+    <h2 style="letter-spacing:3px; color:#00f0ff; margin-bottom:4px;">MATRICE DE DÉCRYPTAGE</h2>
+    <p style="font-size:0.82rem; opacity:0.75;">Cliquez sur la première lettre puis la dernière lettre d'un mot (ligne, colonne ou diagonale).</p>
+
+    <div class="matrix-layout">
+      <div class="grid-wrap">
+        <div class="word-grid" id="word-grid"></div>
+      </div>
+      <div class="word-list">
+        <h3>12 CIBLES CACHÉES</h3>
+        <div id="word-list-items"></div>
+      </div>
+    </div>
+
+    <div id="victory-banner" style="display:none; margin-top:20px;" class="card">
+      <h2 style="color:#00ff9d; letter-spacing:3px;">ACCÈS COMPLET DÉBLOQUÉ</h2>
+      <p style="margin:10px 0;">Félicitations ! Vous avez décrypté les 12 phrases secrètes de la matrice Stark.</p>
+      <button class="btn" onclick="location.reload()">RECOMMENCER</button>
+    </div>
+  </section>
+
+  <!-- PANNEAU ADMIN -->
+  <div class="modal-bg" id="admin-modal">
+    <div class="modal">
+      <h3 style="color:#00f0ff; letter-spacing:2px; margin-bottom:12px;">PANNEAU ADMIN // STARK</h3>
+      <label style="font-size:0.82rem; color:#00f0ff;">Importer une musique de fond (.mp3)</label>
+      <input type="file" id="mp3-upload" accept="audio/*" style="display:block; margin:8px 0 16px; color:#00f0ff; font-size:0.85rem;">
+      <div id="admin-profiles" style="font-size:0.85rem; margin-bottom:16px;"></div>
+      <button class="btn btn-small" id="btn-admin-close" style="width:100%;">FERMER</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const USERS = {
+        "STARK": {
+          name: "TONY STARK",
+          role: "ADMIN // NIVEAU OMÉGA",
+          isAdmin: true,
+          msg: "Bonjour, Monsieur. Tous les systèmes sont en ligne, les protocoles de sécurité sont armés et le réacteur tourne à 100 %. Le monde extérieur attend, mais ce Q.G. vous appartient. Par où commence-t-on aujourd'hui, Boss ?"
+        },
+        "LINA": {
+          name: "LINA",
+          role: "MEMBRE PRINCIPAL",
+          isAdmin: false,
+          msg: "Identification confirmée. Bonjour, Lina. Vous bénéficiez d'un accès privilégié directement validé par Tony Stark. Les systèmes ont été calibrés rien que pour vous : restez concentrée, la matrice de décryptage vous attend à l'étape suivante. Bonne chance."
+        },
+        "AYMAN": {
+          name: "AYMAN AL ZAHRANI",
+          role: "MEMBRE PRINCIPAL",
+          isAdmin: false,
+          msg: "Accès autorisé. Bienvenue dans le système, Ayman. Votre présence a été enregistrée au niveau principal par l'administrateur. Les défenses sont actives, mais un vrai défi vous attend derrière cet écran. Montrez ce que vous avez dans le ventre."
+        }
+      };
+
+      const TARGETS = [
+        { label: "I LOVE YOU 3000", clean: "ILOVEYOU3000" },
+        { label: "ON YOUR LEFT", clean: "ONYOURLEFT" },
+        { label: "STARK", clean: "STARK" },
+        { label: "CHASSBLAN.EMR", clean: "CHASSBLANEMR" },
+        { label: "DOOMSDAY", clean: "DOOMSDAY" },
+        { label: "ULTRON WAS RIGHT", clean: "ULTRONWASRIGHT" },
+        { label: "MULTIVERS", clean: "MULTIVERS" },
+        { label: "INCURSION", clean: "INCURSION" },
+        { label: "MJOLNIR", clean: "MJOLNIR" },
+        { label: "KAMAR TAJ", clean: "KAMARTAJ" },
+        { label: "CIVIL WAR", clean: "CIVILWAR" },
+        { label: "ENDGAME", clean: "ENDGAME" }
+      ];
+
+      const SIZE = 18;
+      let currentUser = null;
+      let gridData = [];
+      let foundWords = new Set();
+      let startCell = null;
+      let customAudio = null;
+      let audioCtx = null;
+
+      function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      }
+
+      function startAmbientAudio() {
+        if (customAudio) {
+          customAudio.play().catch(() => {});
+          return;
+        }
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+            const o1 = audioCtx.createOscillator();
+            const o2 = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o1.type = 'sine';
+            o2.type = 'triangle';
+            o1.frequency.value = 55;
+            o2.frequency.value = 110.2;
+            g.gain.value = 0.03;
+            o1.connect(g);
+            o2.connect(g);
+            g.connect(audioCtx.destination);
+            o1.start();
+            o2.start();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (err) {}
+      }
+
+      document.getElementById('btn-enter').addEventListener('click', () => {
+        startAmbientAudio();
+        showScreen('screen-auth');
+        document.getElementById('input-pwd').focus();
+      });
+
+      function handleLogin() {
+        const val = document.getElementById('input-pwd').value.trim().toUpperCase();
+        const err = document.getElementById('auth-error');
+        if (USERS[val]) {
+          err.textContent = '';
+          currentUser = USERS[val];
+          document.getElementById('welcome-role').textContent = currentUser.role;
+          document.getElementById('welcome-name').textContent = currentUser.name;
+          document.getElementById('btn-admin-open').style.display = currentUser.isAdmin ? 'inline-block' : 'none';
+          showScreen('screen-welcome');
+          const el = document.getElementById('welcome-msg');
+          el.textContent = '';
+          let i = 0;
+          const timer = setInterval(() => {
+            el.textContent += currentUser.msg.charAt(i);
+            i++;
+            if (i >= currentUser.msg.length) clearInterval(timer);
+          }, 20);
+        } else {
+          err.textContent = "ACCÈS REFUSÉ // CLÉ INVALIDE";
+          document.getElementById('input-pwd').value = '';
+        }
+      }
+
+      document.getElementById('btn-login').addEventListener('click', handleLogin);
+      document.getElementById('input-pwd').addEventListener('keydown', e => {
+        if (e.key === 'Enter') handleLogin();
+      });
+
+      document.getElementById('btn-next').addEventListener('click', () => {
+        document.getElementById('matrix-user').textContent = "UTILISATEUR : " + currentUser.name;
+        initMatrix();
+        showScreen('screen-matrix');
+      });
+
+      document.getElementById('btn-admin-open').addEventListener('click', () => {
+        document.getElementById('admin-profiles').innerHTML = Object.entries(USERS).map(([pwd, u]) =>
+          `<div style="margin:6px 0; padding:6px 10px; border:1px solid rgba(0,240,255,0.25); border-radius:4px;">
+            <strong>${u.name}</strong> — MDP : <code>${pwd}</code>
+          </div>`
+        ).join('');
+        document.getElementById('admin-modal').classList.add('active');
+      });
+
+      document.getElementById('btn-admin-close').addEventListener('click', () => {
+        document.getElementById('admin-modal').classList.remove('active');
+      });
+
+      document.getElementById('mp3-upload').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        if (customAudio) customAudio.pause();
+        customAudio = new Audio(url);
+        customAudio.loop = true;
+        customAudio.volume = 0.5;
+        customAudio.play().catch(() => {});
+      });
+
+      function initMatrix() {
+        foundWords.clear();
+        startCell = null;
+        document.getElementById('found-count').textContent = '0';
+        document.getElementById('victory-banner').style.display = 'none';
+
+        gridData = Array.from({ length: SIZE }, () => Array(SIZE).fill(''));
+        const dirs = [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0], [1, -1]];
+        const sorted = [...TARGETS].sort((a, b) => b.clean.length - a.clean.length);
+
+        for (const item of sorted) {
+          let placed = false;
+          let tries = 0;
+          while (!placed && tries < 300) {
+            tries++;
+            const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
+            const r = Math.floor(Math.random() * SIZE);
+            const c = Math.floor(Math.random() * SIZE);
+            const endR = r + dr * (item.clean.length - 1);
+            const endC = c + dc * (item.clean.length - 1);
+            if (endR < 0 || endR >= SIZE || endC < 0 || endC >= SIZE) continue;
+            let ok = true;
+            for (let i = 0; i < item.clean.length; i++) {
+              const ch = gridData[r + dr * i][c + dc * i];
+              if (ch !== '' && ch !== item.clean[i]) { ok = false; break; }
+            }
+            if (ok) {
+              for (let i = 0; i < item.clean.length; i++) {
+                gridData[r + dr * i][c + dc * i] = item.clean[i];
+              }
+              placed = true;
+            }
+          }
+        }
+
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ03";
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (gridData[r][c] === '') gridData[r][c] = chars[Math.floor(Math.random() * chars.length)];
+          }
+        }
+
+        const gridEl = document.getElementById('word-grid');
+        gridEl.innerHTML = '';
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const div = document.createElement('div');
+            div.className = 'cell';
+            div.textContent = gridData[r][c];
+            div.dataset.r = r;
+            div.dataset.c = c;
+            div.addEventListener('click', () => onCellClick(r, c));
+            gridEl.appendChild(div);
+          }
+        }
+
+        document.getElementById('word-list-items').innerHTML = TARGETS.map(t =>
+          `<div class="word-item" id="w-${t.clean}">${t.label}</div>`
+        ).join('');
+      }
+
+      function getCellEl(r, c) {
+        return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      }
+
+      function clearSelection() {
+        document.querySelectorAll('.cell.selected').forEach(el => el.classList.remove('selected'));
+        startCell = null;
+      }
+
+      document.getElementById('btn-reset-sel').addEventListener('click', clearSelection);
+
+      function onCellClick(r, c) {
+        if (!startCell) {
+          startCell = { r, c };
+          getCellEl(r, c).classList.add('selected');
+          return;
+        }
+        const dr = r - startCell.r;
+        const dc = c - startCell.c;
+        const steps = Math.max(Math.abs(dr), Math.abs(dc));
+        if (steps === 0 || (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc))) {
+          clearSelection();
+          return;
+        }
+        const stepR = dr / steps;
+        const stepC = dc / steps;
+        let word = '';
+        const coords = [];
+        for (let i = 0; i <= steps; i++) {
+          const cr = startCell.r + stepR * i;
+          const cc = startCell.c + stepC * i;
+          word += gridData[cr][cc];
+          coords.push([cr, cc]);
+        }
+        const rev = word.split('').reverse().join('');
+        const match = TARGETS.find(t => !foundWords.has(t.clean) && (t.clean === word || t.clean === rev));
+        if (match) {
+          foundWords.add(match.clean);
+          coords.forEach(([cr, cc]) => getCellEl(cr, cc).classList.add('found'));
+          document.getElementById('w-' + match.clean).classList.add('done');
+          document.getElementById('found-count').textContent = foundWords.size;
+          if (foundWords.size === TARGETS.length) {
+            document.getElementById('victory-banner').style.display = 'block';
+          }
+        }
+        clearSelection();
+      }
+    })();
+  </script>
+</body>
+</html>
