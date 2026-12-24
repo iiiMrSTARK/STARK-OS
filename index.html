@@ -3,62 +3,148 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>STARK OS // Protocole d'Accès Sécurisé</title>
+  <title>STARK OS // Interface HUD v3</title>
   <style>
+    :root {
+      --bg: #030812;
+      --panel: rgba(7, 19, 36, 0.78);
+      --cyan: #00f0ff;
+      --cyan-soft: rgba(0, 240, 255, 0.16);
+      --gold: #ffb800;
+      --green: #00ff9d;
+      --red: #ff3b5c;
+      --text: #e6fbff;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, monospace, sans-serif; }
+
     body {
-      background: radial-gradient(circle at center, #08203a 0%, #02050b 100%);
-      color: #e0f7fa;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(0, 240, 255, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 90%, rgba(255, 184, 0, 0.06), transparent 40%),
+        #02060e;
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 18px;
+      overflow-x: hidden;
       user-select: none;
     }
-    .grid-bg {
+
+    /* Grille de fond + effet scanline discret */
+    .bg-grid {
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
-      background-size: 38px 38px;
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
       pointer-events: none;
       z-index: 0;
     }
+
+    /* Barre de statut supérieure HUD */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      color: rgba(0, 240, 255, 0.75);
+      border-bottom: 1px solid rgba(0, 240, 255, 0.14);
+      background: rgba(2, 6, 14, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    .dot-live {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      margin-right: 6px;
+      animation: blink 1.6s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
     .screen {
       position: relative;
       z-index: 2;
       width: 100%;
-      max-width: 960px;
+      max-width: 980px;
+      margin-top: 38px;
       display: none;
       flex-direction: column;
       align-items: center;
       text-align: center;
+      animation: slideUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     .screen.active { display: flex; }
 
-    /* Arc Reactor */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Cartes HUD avec coins tactiques */
+    .hud-card {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 14px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 560px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(0, 240, 255, 0.04);
+    }
+    .hud-card::before, .hud-card::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--cyan);
+      pointer-events: none;
+    }
+    .hud-card::before { top: -1px; left: -1px; border-right: none; border-bottom: none; border-top-left-radius: 14px; }
+    .hud-card::after { bottom: -1px; right: -1px; border-left: none; border-top: none; border-bottom-right-radius: 14px; }
+
+    .hud-card.gold {
+      max-width: 680px;
+      border-color: rgba(255, 184, 0, 0.55);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(255, 184, 0, 0.05);
+    }
+    .hud-card.gold::before, .hud-card.gold::after { border-color: var(--gold); }
+
+    /* Réacteur Arc affiné */
     .reactor {
-      width: 136px;
-      height: 136px;
+      width: 132px;
+      height: 132px;
       border-radius: 50%;
-      border: 4px solid #00f0ff;
-      box-shadow: 0 0 28px #00f0ff, inset 0 0 28px #00f0ff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.6), inset 0 0 24px rgba(0, 240, 255, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 24px;
       position: relative;
-      animation: pulse 2.4s infinite ease-in-out;
+      animation: breathe 2.8s infinite ease-in-out;
     }
     .reactor::before {
       content: '';
-      width: 86px;
-      height: 86px;
+      width: 90px;
+      height: 90px;
       border-radius: 50%;
-      border: 3px dashed #00f0ff;
-      animation: spin 9s linear infinite;
+      border: 2px dashed rgba(0, 240, 255, 0.85);
+      animation: spin 12s linear infinite;
     }
     .reactor::after {
       content: '';
@@ -66,163 +152,244 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 0 20px #00f0ff, 0 0 42px #00f0ff;
+      background: #fff;
+      box-shadow: 0 0 18px var(--cyan), 0 0 40px var(--cyan);
     }
+    .reactor.gold {
+      width: 108px;
+      height: 108px;
+      border-color: var(--gold);
+      box-shadow: 0 0 28px rgba(255, 184, 0, 0.6), inset 0 0 22px rgba(255, 184, 0, 0.45);
+    }
+    .reactor.gold::before { width: 72px; height: 72px; border-color: var(--gold); }
+    .reactor.gold::after { width: 28px; height: 28px; box-shadow: 0 0 18px var(--gold), 0 0 42px var(--gold); }
+
     @keyframes spin { 100% { transform: rotate(360deg); } }
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 20px #00f0ff, inset 0 0 20px #00f0ff; }
-      50% { box-shadow: 0 0 42px #00f0ff, inset 0 0 36px #00f0ff; }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
     }
 
     h1 {
-      font-size: clamp(2rem, 5vw, 3.2rem);
-      letter-spacing: 7px;
-      color: #00f0ff;
-      text-shadow: 0 0 18px rgba(0, 240, 255, 0.75);
+      font-size: clamp(2.1rem, 5vw, 3.3rem);
+      letter-spacing: 8px;
+      color: var(--cyan);
+      text-shadow: 0 0 22px rgba(0, 240, 255, 0.55);
       margin-bottom: 8px;
     }
     .subtitle {
-      font-size: 0.9rem;
-      letter-spacing: 3px;
-      opacity: 0.8;
+      font-size: 0.85rem;
+      letter-spacing: 3.5px;
+      opacity: 0.72;
       margin-bottom: 30px;
       text-transform: uppercase;
     }
-    .card {
-      background: rgba(6, 18, 34, 0.92);
-      border: 1px solid rgba(0, 240, 255, 0.35);
-      border-radius: 12px;
-      padding: 28px;
-      width: 100%;
-      max-width: 520px;
-      box-shadow: 0 0 30px rgba(0, 240, 255, 0.14);
-    }
-    .btn {
-      background: transparent;
-      color: #00f0ff;
-      border: 2px solid #00f0ff;
-      padding: 13px 30px;
-      font-size: 0.95rem;
-      font-weight: bold;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: 0.2s;
-      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
-    }
-    .btn:hover { background: #00f0ff; color: #020814; box-shadow: 0 0 24px #00f0ff; }
-    .btn-small { padding: 7px 14px; font-size: 0.78rem; letter-spacing: 1px; }
-
-    input[type="password"] {
-      width: 100%;
-      background: #020b16;
-      border: 1px solid rgba(0, 240, 255, 0.4);
-      color: #00f0ff;
-      padding: 14px;
-      font-size: 1.15rem;
-      letter-spacing: 4px;
-      text-align: center;
-      border-radius: 6px;
-      outline: none;
-      margin: 16px 0;
-    }
-    input[type="password"]:focus { border-color: #00f0ff; box-shadow: 0 0 14px rgba(0, 240, 255, 0.4); }
-    .error-msg { color: #ff3b5c; font-size: 0.88rem; min-height: 22px; margin-top: 10px; letter-spacing: 1px; }
 
     .badge {
       display: inline-block;
       padding: 5px 14px;
-      border: 1px solid #00f0ff;
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      background: rgba(0, 240, 255, 0.08);
       border-radius: 99px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       letter-spacing: 2px;
-      color: #00f0ff;
+      color: var(--cyan);
       margin-bottom: 14px;
       text-transform: uppercase;
     }
+    .badge.gold { border-color: var(--gold); background: rgba(255, 184, 0, 0.1); color: var(--gold); }
+
+    .btn {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.18), rgba(0, 240, 255, 0.05));
+      color: var(--cyan);
+      border: 1.5px solid var(--cyan);
+      padding: 13px 32px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .btn:hover {
+      background: var(--cyan);
+      color: #020814;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.65);
+      transform: translateY(-1px);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, rgba(255, 184, 0, 0.2), rgba(255, 184, 0, 0.05));
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+    .btn-gold:hover { background: var(--gold); color: #020814; box-shadow: 0 0 24px rgba(255, 184, 0, 0.65); }
+    .btn-small { padding: 7px 14px; font-size: 0.74rem; letter-spacing: 1.5px; }
+
+    input[type="password"] {
+      width: 100%;
+      background: rgba(2, 10, 22, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--cyan);
+      padding: 14px;
+      font-size: 1.15rem;
+      letter-spacing: 5px;
+      text-align: center;
+      border-radius: 8px;
+      outline: none;
+      margin: 18px 0;
+      transition: 0.2s;
+    }
+    input[type="password"]:focus { border-color: var(--cyan); box-shadow: 0 0 16px rgba(0, 240, 255, 0.35); }
+    .error-msg { color: var(--red); font-size: 0.84rem; min-height: 22px; margin-top: 10px; letter-spacing: 1px; }
+
     .typewriter {
       font-size: 1.05rem;
-      line-height: 1.7;
+      line-height: 1.75;
       min-height: 105px;
-      margin: 16px 0 24px;
+      margin: 18px 0 26px;
       text-align: left;
-      border-left: 3px solid #00f0ff;
-      padding-left: 14px;
+      border-left: 3px solid var(--cyan);
+      padding: 4px 0 4px 16px;
+      color: #dff8ff;
+    }
+    .typewriter.gold { border-left-color: var(--gold); color: #fff5d9; }
+
+    /* Barre de progression matrice */
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(0, 240, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0 14px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      box-shadow: 0 0 12px var(--cyan);
+      transition: width 0.35s ease;
     }
 
-    /* Word Search */
-    .top-bar {
+    .matrix-topbar {
       width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 10px;
-      font-size: 0.85rem;
-      color: #00f0ff;
+      font-size: 0.82rem;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      background: var(--panel);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 10px;
+      padding: 10px 16px;
     }
+
     .matrix-layout {
       display: flex;
       flex-wrap: wrap;
-      gap: 20px;
+      gap: 18px;
       justify-content: center;
       align-items: flex-start;
       width: 100%;
-      margin-top: 14px;
     }
     .grid-wrap {
-      background: rgba(6, 18, 34, 0.92);
-      border: 1px solid rgba(0, 240, 255, 0.35);
-      border-radius: 10px;
-      padding: 10px;
+      background: var(--panel);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 12px;
+      padding: 12px;
       overflow-x: auto;
       max-width: 100%;
+      backdrop-filter: blur(12px);
     }
     .word-grid {
       display: grid;
-      grid-template-columns: repeat(18, 26px);
+      grid-template-columns: repeat(18, 27px);
       gap: 2px;
     }
     .cell {
-      width: 26px;
-      height: 26px;
+      width: 27px;
+      height: 27px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 0.85rem;
-      font-weight: bold;
-      color: #e0f7fa;
-      background: rgba(0, 240, 255, 0.06);
-      border-radius: 3px;
+      font-weight: 700;
+      color: #dcf7ff;
+      background: rgba(0, 240, 255, 0.05);
+      border-radius: 4px;
       cursor: pointer;
+      transition: 0.14s;
     }
-    .cell:hover { background: rgba(0, 240, 255, 0.28); }
-    .cell.selected { background: #00f0ff; color: #020814; }
-    .cell.found { background: rgba(0, 255, 157, 0.28); color: #00ff9d; border: 1px solid #00ff9d; }
+    .cell:hover { background: rgba(0, 240, 255, 0.25); }
+    .cell.selected { background: var(--cyan); color: #020814; box-shadow: 0 0 10px var(--cyan); }
+    .cell.found { background: rgba(0, 255, 157, 0.24); color: var(--green); border: 1px solid var(--green); }
 
     .word-list {
-      background: rgba(6, 18, 34, 0.92);
-      border: 1px solid rgba(0, 240, 255, 0.35);
-      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 12px;
       padding: 16px;
-      min-width: 220px;
+      min-width: 230px;
       text-align: left;
+      backdrop-filter: blur(12px);
     }
     .word-list h3 {
-      font-size: 0.88rem;
+      font-size: 0.8rem;
       letter-spacing: 2px;
-      color: #00f0ff;
+      color: var(--cyan);
       margin-bottom: 10px;
-      border-bottom: 1px solid rgba(0, 240, 255, 0.25);
-      padding-bottom: 6px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.2);
     }
-    .word-item { font-size: 0.86rem; letter-spacing: 1px; padding: 4px 0; }
-    .word-item.done { color: #00ff9d; text-decoration: line-through; opacity: 0.7; }
+    .word-item {
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      margin-bottom: 2px;
+      transition: 0.2s;
+    }
+    .word-item.done {
+      color: var(--green);
+      background: rgba(0, 255, 157, 0.08);
+      text-decoration: line-through;
+      opacity: 0.8;
+    }
 
-    /* Admin Modal */
+    /* Final J.A.R.V.I.S. */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .stat-box {
+      background: rgba(255, 184, 0, 0.06);
+      border: 1px solid rgba(255, 184, 0, 0.32);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat-box .label { font-size: 0.68rem; letter-spacing: 1.5px; color: var(--gold); opacity: 0.85; }
+    .stat-box .val { font-size: 1.08rem; font-weight: bold; margin-top: 4px; color: #fff; }
+
+    .log-box {
+      background: rgba(2, 8, 16, 0.88);
+      border: 1px solid rgba(255, 184, 0, 0.25);
+      border-radius: 8px;
+      padding: 12px 14px;
+      text-align: left;
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: var(--green);
+      line-height: 1.65;
+      margin-bottom: 20px;
+    }
+
+    /* Modal Admin */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -236,7 +403,7 @@
     .modal-bg.active { display: flex; }
     .modal {
       background: #061325;
-      border: 1px solid #00f0ff;
+      border: 1px solid var(--cyan);
       border-radius: 12px;
       padding: 24px;
       width: 100%;
@@ -247,26 +414,32 @@
     @media (max-width: 600px) {
       .word-grid { grid-template-columns: repeat(18, 19px); gap: 1px; }
       .cell { width: 19px; height: 19px; font-size: 0.68rem; }
+      .hud-card { padding: 24px 18px; }
     }
   </style>
 </head>
 <body>
-  <div class="grid-bg"></div>
+  <div class="bg-grid"></div>
 
-  <!-- 1. ÉCRAN D'ENTRÉE -->
+  <div class="hud-top">
+    <span><span class="dot-live"></span>STARK OS // V3.0</span>
+    <span id="hud-clock">--:--:--</span>
+  </div>
+
+  <!-- 1. ENTRÉE -->
   <section id="screen-entry" class="screen active">
     <div class="reactor"></div>
     <h1>STARK OS</h1>
-    <p class="subtitle">Stark Industries // Protocole d'Accès Sécurisé</p>
+    <p class="subtitle">Protocole d'Accès Sécurisé // Tour Stark</p>
     <button class="btn" id="btn-enter">ACCÉDER AU SYSTÈME</button>
   </section>
 
   <!-- 2. MOT DE PASSE -->
   <section id="screen-auth" class="screen">
-    <div class="card">
+    <div class="hud-card">
       <div class="badge">Authentification Requise</div>
-      <h2 style="letter-spacing:3px; color:#00f0ff;">IDENTIFICATION</h2>
-      <p style="font-size:0.85rem; opacity:0.75; margin-top:8px;">Entrez votre clé d'accès personnelle</p>
+      <h2 style="letter-spacing:3px; color:var(--cyan);">IDENTIFICATION</h2>
+      <p style="font-size:0.84rem; opacity:0.75; margin-top:8px;">Saisissez votre clé d'accès personnelle</p>
       <input type="password" id="input-pwd" placeholder="MOT DE PASSE" autocomplete="off">
       <button class="btn" id="btn-login" style="width:100%;">VÉRIFIER</button>
       <div class="error-msg" id="auth-error"></div>
@@ -275,26 +448,27 @@
 
   <!-- 3. MESSAGE D'ACCUEIL -->
   <section id="screen-welcome" class="screen">
-    <div class="card">
+    <div class="hud-card">
       <div class="badge" id="welcome-role"></div>
-      <h2 id="welcome-name" style="letter-spacing:3px; color:#00f0ff;"></h2>
+      <h2 id="welcome-name" style="letter-spacing:3px; color:var(--cyan);"></h2>
       <div class="typewriter" id="welcome-msg"></div>
       <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-        <button class="btn" id="btn-next">SUIVANT</button>
-        <button class="btn btn-small" id="btn-admin-open" style="display:none; border-color:#00ff9d; color:#00ff9d;">PANNEAU ADMIN</button>
+        <button class="btn" id="btn-next">LANCER LA MATRICE</button>
+        <button class="btn btn-small" id="btn-admin-open" style="display:none; border-color:var(--green); color:var(--green);">PANNEAU ADMIN</button>
       </div>
     </div>
   </section>
 
   <!-- 4. MATRICE 18x18 -->
   <section id="screen-matrix" class="screen">
-    <div class="top-bar">
-      <span id="matrix-user">UTILISATEUR : --</span>
+    <div class="matrix-topbar">
+      <span id="matrix-user">AGENT : --</span>
+      <span>CHRONO : <strong id="matrix-timer">00:00</strong></span>
       <span>TROUVÉS : <strong id="found-count">0</strong> / 12</span>
-      <button class="btn btn-small" id="btn-reset-sel">EFFACER SÉLECTION</button>
+      <button class="btn btn-small" id="btn-reset-sel">EFFACER</button>
     </div>
-    <h2 style="letter-spacing:3px; color:#00f0ff; margin-bottom:4px;">MATRICE DE DÉCRYPTAGE</h2>
-    <p style="font-size:0.82rem; opacity:0.75;">Cliquez sur la première lettre puis la dernière lettre d'un mot (ligne, colonne ou diagonale).</p>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <p style="font-size:0.8rem; opacity:0.75; margin-bottom:14px;">Cliquez sur la <strong>première lettre</strong> puis la <strong>dernière lettre</strong> d'un mot (ligne, colonne ou diagonale).</p>
 
     <div class="matrix-layout">
       <div class="grid-wrap">
@@ -305,20 +479,47 @@
         <div id="word-list-items"></div>
       </div>
     </div>
+  </section>
 
-    <div id="victory-banner" style="display:none; margin-top:20px;" class="card">
-      <h2 style="color:#00ff9d; letter-spacing:3px;">ACCÈS COMPLET DÉBLOQUÉ</h2>
-      <p style="margin:10px 0;">Félicitations ! Vous avez décrypté les 12 phrases secrètes de la matrice Stark.</p>
-      <button class="btn" onclick="location.reload()">RECOMMENCER</button>
+  <!-- 5. FINAL J.A.R.V.I.S. -->
+  <section id="screen-jarvis" class="screen">
+    <div class="reactor gold"></div>
+    <div class="hud-card gold">
+      <div class="badge gold">PROTOCOLE J.A.R.V.I.S. // ACCÈS DÉBLOQUÉ</div>
+      <h2 style="letter-spacing:4px; color:var(--gold); margin-bottom:6px;">DÉCRYPTAGE TERMINÉ</h2>
+      <p style="font-size:0.8rem; letter-spacing:2px; opacity:0.8;">TRANSMISSION VOCALE & HOLOGRAPHIQUE</p>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="label">AGENT</div>
+          <div class="val" id="stat-name">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">TEMPS</div>
+          <div class="val" id="stat-time">00:00</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">STATUT</div>
+          <div class="val" style="color:var(--green);">100% VALIDÉ</div>
+        </div>
+      </div>
+
+      <div class="typewriter gold" id="jarvis-msg"></div>
+      <div class="log-box" id="jarvis-logs"></div>
+
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-gold" id="btn-replay-voice">REJOUER LA VOIX</button>
+        <button class="btn btn-small" onclick="location.reload()">RECOMMENCER</button>
+      </div>
     </div>
   </section>
 
   <!-- PANNEAU ADMIN -->
   <div class="modal-bg" id="admin-modal">
     <div class="modal">
-      <h3 style="color:#00f0ff; letter-spacing:2px; margin-bottom:12px;">PANNEAU ADMIN // STARK</h3>
-      <label style="font-size:0.82rem; color:#00f0ff;">Importer une musique de fond (.mp3)</label>
-      <input type="file" id="mp3-upload" accept="audio/*" style="display:block; margin:8px 0 16px; color:#00f0ff; font-size:0.85rem;">
+      <h3 style="color:var(--cyan); letter-spacing:2px; margin-bottom:12px;">PANNEAU ADMIN // STARK</h3>
+      <label style="font-size:0.8rem; color:var(--cyan);">Importer ta musique de fond (.mp3)</label>
+      <input type="file" id="mp3-upload" accept="audio/*" style="display:block; margin:8px 0 16px; color:var(--cyan); font-size:0.85rem;">
       <div id="admin-profiles" style="font-size:0.85rem; margin-bottom:16px;"></div>
       <button class="btn btn-small" id="btn-admin-close" style="width:100%;">FERMER</button>
     </div>
@@ -326,24 +527,39 @@
 
   <script>
     (function () {
+      // 🔗 Colle ton Webhook Discord ici pour suivre Lina & Ayman EN LIVE :
+      const DISCORD_WEBHOOK = "TON_URL_WEBHOOK_ICI";
+
+      function sendLiveLog(message) {
+        if (!DISCORD_WEBHOOK || DISCORD_WEBHOOK.includes("TON_URL")) return;
+        fetch(DISCORD_WEBHOOK, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: "🛰️ **STARK OS LIVE** // " + message })
+        }).catch(() => {});
+      }
+
       const USERS = {
         "STARK": {
           name: "TONY STARK",
           role: "ADMIN // NIVEAU OMÉGA",
           isAdmin: true,
-          msg: "Bonjour, Monsieur. Tous les systèmes sont en ligne, les protocoles de sécurité sont armés et le réacteur tourne à 100 %. Le monde extérieur attend, mais ce Q.G. vous appartient. Par où commence-t-on aujourd'hui, Boss ?"
+          msg: "Bonjour, Monsieur. Tous les systèmes sont en ligne, les protocoles de sécurité sont armés et le réacteur tourne à 100 %. Le monde extérieur attend, mais ce Q.G. vous appartient. Par où commence-t-on aujourd'hui, Boss ?",
+          jarvis: "Félicitations, Monsieur. Toutes les défenses de la matrice ont été franchies avec succès. J'ai transféré l'intégralité des commandes de la tour Stark sous votre contrôle absolu. Les protocoles de démonstration sont prêts pour vos invités. Comme toujours, c'est un honneur de travailler avec vous, Boss."
         },
         "LINA": {
           name: "LINA",
           role: "MEMBRE PRINCIPAL",
           isAdmin: false,
-          msg: "Identification confirmée. Bonjour, Lina. Vous bénéficiez d'un accès privilégié directement validé par Tony Stark. Les systèmes ont été calibrés rien que pour vous : restez concentrée, la matrice de décryptage vous attend à l'étape suivante. Bonne chance."
+          msg: "Salut Lina ! Bienvenue dans le Q.G. — oui oui, t’as bien lu, t’as un accès réservé rien que pour toi. Installe-toi bien, mets-toi en mode détective parce que le petit défi qui arrive va tester ton regard. Bon courage !",
+          jarvis: "Boom, mission accomplie ! T’as tout décrypté du premier coup Lina, franchement chapeau. Je te garde une place VIP ici, t’es clairement une des seules personnes que Monsieur Stark laisse entrer sans hésiter."
         },
         "AYMAN": {
           name: "AYMAN AL ZAHRANI",
           role: "MEMBRE PRINCIPAL",
           isAdmin: false,
-          msg: "Accès autorisé. Bienvenue dans le système, Ayman. Votre présence a été enregistrée au niveau principal par l'administrateur. Les défenses sont actives, mais un vrai défi vous attend derrière cet écran. Montrez ce que vous avez dans le ventre."
+          msg: "Accès autorisé. Bienvenue dans le système, Ayman. Votre présence a été enregistrée au niveau principal par l'administrateur. Les défenses sont actives, mais un vrai défi vous attend derrière cet écran. Montrez ce que vous avez dans le ventre.",
+          jarvis: "Protocole de sécurité levé. Beau travail, Ayman. Rares sont ceux qui parviennent à percer la matrice du premier coup. J'ai mis à jour votre dossier : vous êtes officiellement reconnu comme agent de confiance de Stark Industries. Le système est à votre écoute."
         }
       };
 
@@ -368,39 +584,43 @@
       let foundWords = new Set();
       let startCell = null;
       let customAudio = null;
-      let audioCtx = null;
+      let timerInterval = null;
+      let secondsElapsed = 0;
+
+      // Horloge HUD
+      setInterval(() => {
+        const now = new Date();
+        document.getElementById('hud-clock').textContent = now.toLocaleTimeString('fr-FR');
+      }, 1000);
 
       function showScreen(id) {
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
         document.getElementById(id).classList.add('active');
       }
 
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return m + ':' + s;
+      }
+
+      // Audio propre : zéro bourdonnement synthétique
       function startAmbientAudio() {
         if (customAudio) {
           customAudio.play().catch(() => {});
-          return;
         }
+      }
+
+      function speakJarvis(text) {
+        if (!('speechSynthesis' in window)) return;
         try {
-          if (!audioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            audioCtx = new Ctx();
-            const o1 = audioCtx.createOscillator();
-            const o2 = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            o1.type = 'sine';
-            o2.type = 'triangle';
-            o1.frequency.value = 55;
-            o2.frequency.value = 110.2;
-            g.gain.value = 0.03;
-            o1.connect(g);
-            o2.connect(g);
-            g.connect(audioCtx.destination);
-            o1.start();
-            o2.start();
-          }
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-        } catch (err) {}
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'fr-FR';
+          utter.rate = 0.96;
+          utter.pitch = 0.92;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
       }
 
       document.getElementById('btn-enter').addEventListener('click', () => {
@@ -415,6 +635,7 @@
         if (USERS[val]) {
           err.textContent = '';
           currentUser = USERS[val];
+          sendLiveLog(`🔓 **${currentUser.name}** vient de se connecter !`);
           document.getElementById('welcome-role').textContent = currentUser.role;
           document.getElementById('welcome-name').textContent = currentUser.name;
           document.getElementById('btn-admin-open').style.display = currentUser.isAdmin ? 'inline-block' : 'none';
@@ -439,14 +660,15 @@
       });
 
       document.getElementById('btn-next').addEventListener('click', () => {
-        document.getElementById('matrix-user').textContent = "UTILISATEUR : " + currentUser.name;
+        document.getElementById('matrix-user').textContent = "AGENT : " + currentUser.name;
+        sendLiveLog(`🧩 **${currentUser.name}** a lancé la matrice de décryptage.`);
         initMatrix();
         showScreen('screen-matrix');
       });
 
       document.getElementById('btn-admin-open').addEventListener('click', () => {
         document.getElementById('admin-profiles').innerHTML = Object.entries(USERS).map(([pwd, u]) =>
-          `<div style="margin:6px 0; padding:6px 10px; border:1px solid rgba(0,240,255,0.25); border-radius:4px;">
+          `<div style="margin:6px 0; padding:6px 10px; border:1px solid rgba(0,240,255,0.25); border-radius:6px;">
             <strong>${u.name}</strong> — MDP : <code>${pwd}</code>
           </div>`
         ).join('');
@@ -464,15 +686,23 @@
         if (customAudio) customAudio.pause();
         customAudio = new Audio(url);
         customAudio.loop = true;
-        customAudio.volume = 0.5;
+        customAudio.volume = 0.45;
         customAudio.play().catch(() => {});
       });
 
       function initMatrix() {
         foundWords.clear();
         startCell = null;
+        secondsElapsed = 0;
+        if (timerInterval) clearInterval(timerInterval);
+        document.getElementById('matrix-timer').textContent = '00:00';
+        document.getElementById('progress-fill').style.width = '0%';
+        timerInterval = setInterval(() => {
+          secondsElapsed++;
+          document.getElementById('matrix-timer').textContent = formatTime(secondsElapsed);
+        }, 1000);
+
         document.getElementById('found-count').textContent = '0';
-        document.getElementById('victory-banner').style.display = 'none';
 
         gridData = Array.from({ length: SIZE }, () => Array(SIZE).fill(''));
         const dirs = [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0], [1, -1]];
@@ -540,6 +770,37 @@
 
       document.getElementById('btn-reset-sel').addEventListener('click', clearSelection);
 
+      function triggerJarvisFinal() {
+        if (timerInterval) clearInterval(timerInterval);
+        sendLiveLog(`🏆 **${currentUser.name}** a TERMINÉ le décryptage en **${formatTime(secondsElapsed)}** !`);
+        document.getElementById('stat-name').textContent = currentUser.name;
+        document.getElementById('stat-time').textContent = formatTime(secondsElapsed);
+        document.getElementById('jarvis-logs').innerHTML = [
+          "> [OK] 12/12 séquences de la matrice décryptées",
+          "> [OK] Liaison directe J.A.R.V.I.S. établie",
+          "> [OK] Accréditation enregistrée pour : " + currentUser.name,
+          "> [INFO] Tous les protocoles de Stark Industries sont en ligne"
+        ].join('<br>');
+
+        showScreen('screen-jarvis');
+
+        const el = document.getElementById('jarvis-msg');
+        el.textContent = '';
+        let i = 0;
+        const msg = currentUser.jarvis;
+        const typer = setInterval(() => {
+          el.textContent += msg.charAt(i);
+          i++;
+          if (i >= msg.length) clearInterval(typer);
+        }, 22);
+
+        speakJarvis(msg);
+      }
+
+      document.getElementById('btn-replay-voice').addEventListener('click', () => {
+        if (currentUser) speakJarvis(currentUser.jarvis);
+      });
+
       function onCellClick(r, c) {
         if (!startCell) {
           startCell = { r, c };
@@ -570,8 +831,10 @@
           coords.forEach(([cr, cc]) => getCellEl(cr, cc).classList.add('found'));
           document.getElementById('w-' + match.clean).classList.add('done');
           document.getElementById('found-count').textContent = foundWords.size;
+          document.getElementById('progress-fill').style.width = ((foundWords.size / TARGETS.length) * 100) + '%';
+          sendLiveLog(`✅ **${currentUser.name}** a trouvé **${match.label}** (${foundWords.size}/12)`);
           if (foundWords.size === TARGETS.length) {
-            document.getElementById('victory-banner').style.display = 'block';
+            setTimeout(triggerJarvisFinal, 600);
           }
         }
         clearSelection();
