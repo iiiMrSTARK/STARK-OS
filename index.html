@@ -1,845 +1,1207 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>STARK OS // Interface HUD v3</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STARK // ARCHIVE V2 — ÉDITION MARVEL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #030812;
-      --panel: rgba(7, 19, 36, 0.78);
-      --cyan: #00f0ff;
-      --cyan-soft: rgba(0, 240, 255, 0.16);
-      --gold: #ffb800;
-      --green: #00ff9d;
-      --red: #ff3b5c;
-      --text: #e6fbff;
+      --bg-obsidian: #070709;
+      --bg-card: #0d0d12;
+      --gold: #d4af37;
+      --gold-light: #f3cf7a;
+      --gold-dim: rgba(212, 175, 55, 0.25);
+      --text-main: #f4f4f6;
+      --text-muted: #9ca3af;
+      --crimson: #e11d48;
+      --emerald: #10b981;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, monospace, sans-serif; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
-      background:
-        radial-gradient(circle at 50% 20%, rgba(0, 240, 255, 0.12), transparent 45%),
-        radial-gradient(circle at 80% 90%, rgba(255, 184, 0, 0.06), transparent 40%),
-        #02060e;
-      color: var(--text);
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
       overflow-x: hidden;
-      user-select: none;
-    }
-
-    /* Grille de fond + effet scanline discret */
-    .bg-grid {
-      position: fixed;
-      inset: 0;
       background-image:
-        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
-      background-size: 44px 44px;
-      pointer-events: none;
-      z-index: 0;
+        radial-gradient(circle at 50% -10%, rgba(212, 175, 55, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 10% 90%, rgba(212, 175, 55, 0.05) 0%, transparent 45%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 3px);
     }
 
-    /* Barre de statut supérieure HUD */
-    .hud-top {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      padding: 10px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.72rem;
-      letter-spacing: 2px;
-      color: rgba(0, 240, 255, 0.75);
-      border-bottom: 1px solid rgba(0, 240, 255, 0.14);
-      background: rgba(2, 6, 14, 0.7);
-      backdrop-filter: blur(8px);
-      z-index: 10;
+    .font-serif-luxury {
+      font-family: 'Cinzel', Georgia, serif;
     }
-    .dot-live {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green);
-      margin-right: 6px;
-      animation: blink 1.6s infinite;
-    }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-    .screen {
+    .luxury-card {
+      background: linear-gradient(165deg, rgba(16, 16, 22, 0.96), rgba(9, 9, 13, 0.98));
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(243, 207, 122, 0.12);
+      border-radius: 16px;
       position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 980px;
-      margin-top: 38px;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      animation: slideUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .screen.active { display: flex; }
-
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(16px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Cartes HUD avec coins tactiques */
-    .hud-card {
-      position: relative;
-      background: var(--panel);
-      border: 1px solid rgba(0, 240, 255, 0.3);
-      border-radius: 14px;
-      padding: 32px 28px;
-      width: 100%;
-      max-width: 560px;
-      backdrop-filter: blur(14px);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(0, 240, 255, 0.04);
-    }
-    .hud-card::before, .hud-card::after {
-      content: '';
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      border: 2px solid var(--cyan);
-      pointer-events: none;
-    }
-    .hud-card::before { top: -1px; left: -1px; border-right: none; border-bottom: none; border-top-left-radius: 14px; }
-    .hud-card::after { bottom: -1px; right: -1px; border-left: none; border-top: none; border-bottom-right-radius: 14px; }
-
-    .hud-card.gold {
-      max-width: 680px;
-      border-color: rgba(255, 184, 0, 0.55);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(255, 184, 0, 0.05);
-    }
-    .hud-card.gold::before, .hud-card.gold::after { border-color: var(--gold); }
-
-    /* Réacteur Arc affiné */
-    .reactor {
-      width: 132px;
-      height: 132px;
-      border-radius: 50%;
-      border: 3px solid var(--cyan);
-      box-shadow: 0 0 28px rgba(0, 240, 255, 0.6), inset 0 0 24px rgba(0, 240, 255, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 24px;
-      position: relative;
-      animation: breathe 2.8s infinite ease-in-out;
-    }
-    .reactor::before {
-      content: '';
-      width: 90px;
-      height: 90px;
-      border-radius: 50%;
-      border: 2px dashed rgba(0, 240, 255, 0.85);
-      animation: spin 12s linear infinite;
-    }
-    .reactor::after {
-      content: '';
-      position: absolute;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 18px var(--cyan), 0 0 40px var(--cyan);
-    }
-    .reactor.gold {
-      width: 108px;
-      height: 108px;
-      border-color: var(--gold);
-      box-shadow: 0 0 28px rgba(255, 184, 0, 0.6), inset 0 0 22px rgba(255, 184, 0, 0.45);
-    }
-    .reactor.gold::before { width: 72px; height: 72px; border-color: var(--gold); }
-    .reactor.gold::after { width: 28px; height: 28px; box-shadow: 0 0 18px var(--gold), 0 0 42px var(--gold); }
-
-    @keyframes spin { 100% { transform: rotate(360deg); } }
-    @keyframes breathe {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.04); }
+    .hairline-gold {
+      border-color: rgba(212, 175, 55, 0.28);
     }
 
-    h1 {
-      font-size: clamp(2.1rem, 5vw, 3.3rem);
-      letter-spacing: 8px;
-      color: var(--cyan);
-      text-shadow: 0 0 22px rgba(0, 240, 255, 0.55);
-      margin-bottom: 8px;
-    }
-    .subtitle {
-      font-size: 0.85rem;
-      letter-spacing: 3.5px;
-      opacity: 0.72;
-      margin-bottom: 30px;
-      text-transform: uppercase;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 5px 14px;
-      border: 1px solid rgba(0, 240, 255, 0.55);
-      background: rgba(0, 240, 255, 0.08);
-      border-radius: 99px;
-      font-size: 0.7rem;
-      letter-spacing: 2px;
-      color: var(--cyan);
-      margin-bottom: 14px;
-      text-transform: uppercase;
-    }
-    .badge.gold { border-color: var(--gold); background: rgba(255, 184, 0, 0.1); color: var(--gold); }
-
-    .btn {
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.18), rgba(0, 240, 255, 0.05));
-      color: var(--cyan);
-      border: 1.5px solid var(--cyan);
-      padding: 13px 32px;
-      font-size: 0.9rem;
+    .btn-gold-solid {
+      background: linear-gradient(135deg, #d4af37, #f3cf7a 55%, #b89228);
+      color: #070709;
       font-weight: 700;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      border-radius: 8px;
-      cursor: pointer;
       transition: all 0.22s ease;
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.2);
     }
-    .btn:hover {
-      background: var(--cyan);
-      color: #020814;
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.65);
+    .btn-gold-solid:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(212, 175, 55, 0.32);
+    }
+
+    .btn-gold-outline {
+      background: rgba(212, 175, 55, 0.05);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: var(--gold-light);
+      transition: all 0.2s ease;
+    }
+    .btn-gold-outline:hover:not(:disabled) {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: var(--gold-light);
+    }
+
+    .btn-crimson-outline {
+      background: rgba(225, 29, 72, 0.08);
+      border: 1px solid rgba(225, 29, 72, 0.5);
+      color: #fda4af;
+      transition: all 0.2s ease;
+    }
+    .btn-crimson-outline:hover:not(:disabled) {
+      background: rgba(225, 29, 72, 0.2);
+      border-color: var(--crimson);
+      color: #ffffff;
+    }
+
+    .option-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 12px;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+    .option-card:hover:not(:disabled) {
+      border-color: rgba(243, 207, 122, 0.75);
+      background: rgba(212, 175, 55, 0.07);
       transform: translateY(-1px);
     }
-    .btn-gold {
-      background: linear-gradient(135deg, rgba(255, 184, 0, 0.2), rgba(255, 184, 0, 0.05));
-      color: var(--gold);
-      border-color: var(--gold);
+    .option-card.correct {
+      border-color: var(--emerald) !important;
+      background: rgba(16, 185, 129, 0.15) !important;
+      color: #ffffff !important;
     }
-    .btn-gold:hover { background: var(--gold); color: #020814; box-shadow: 0 0 24px rgba(255, 184, 0, 0.65); }
-    .btn-small { padding: 7px 14px; font-size: 0.74rem; letter-spacing: 1.5px; }
+    .option-card.wrong {
+      border-color: var(--crimson) !important;
+      background: rgba(225, 29, 72, 0.16) !important;
+      color: #ffe4e6 !important;
+    }
 
-    input[type="password"] {
-      width: 100%;
-      background: rgba(2, 10, 22, 0.9);
-      border: 1px solid rgba(0, 240, 255, 0.35);
-      color: var(--cyan);
-      padding: 14px;
-      font-size: 1.15rem;
-      letter-spacing: 5px;
-      text-align: center;
-      border-radius: 8px;
+    .fade-in {
+      animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .shake {
+      animation: shake 0.35s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .timer-alert {
+      animation: timerPulse 1.4s infinite;
+    }
+    @keyframes timerPulse {
+      0%, 100% { border-color: rgba(225, 29, 72, 0.45); box-shadow: 0 0 0 rgba(225, 29, 72, 0); }
+      50% { border-color: rgba(225, 29, 72, 1); box-shadow: 0 0 24px rgba(225, 29, 72, 0.28); }
+    }
+
+    input[type="range"].gold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: rgba(212, 175, 55, 0.28);
+      border-radius: 999px;
       outline: none;
-      margin: 18px 0;
-      transition: 0.2s;
     }
-    input[type="password"]:focus { border-color: var(--cyan); box-shadow: 0 0 16px rgba(0, 240, 255, 0.35); }
-    .error-msg { color: var(--red); font-size: 0.84rem; min-height: 22px; margin-top: 10px; letter-spacing: 1px; }
-
-    .typewriter {
-      font-size: 1.05rem;
-      line-height: 1.75;
-      min-height: 105px;
-      margin: 18px 0 26px;
-      text-align: left;
-      border-left: 3px solid var(--cyan);
-      padding: 4px 0 4px 16px;
-      color: #dff8ff;
-    }
-    .typewriter.gold { border-left-color: var(--gold); color: #fff5d9; }
-
-    /* Barre de progression matrice */
-    .progress-bar {
-      width: 100%;
-      height: 6px;
-      background: rgba(0, 240, 255, 0.12);
-      border-radius: 99px;
-      overflow: hidden;
-      margin: 8px 0 14px;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--cyan), var(--green));
-      box-shadow: 0 0 12px var(--cyan);
-      transition: width 0.35s ease;
-    }
-
-    .matrix-topbar {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.82rem;
-      letter-spacing: 1.5px;
-      color: var(--cyan);
-      background: var(--panel);
-      border: 1px solid rgba(0, 240, 255, 0.25);
-      border-radius: 10px;
-      padding: 10px 16px;
-    }
-
-    .matrix-layout {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-      justify-content: center;
-      align-items: flex-start;
-      width: 100%;
-    }
-    .grid-wrap {
-      background: var(--panel);
-      border: 1px solid rgba(0, 240, 255, 0.3);
-      border-radius: 12px;
-      padding: 12px;
-      overflow-x: auto;
-      max-width: 100%;
-      backdrop-filter: blur(12px);
-    }
-    .word-grid {
-      display: grid;
-      grid-template-columns: repeat(18, 27px);
-      gap: 2px;
-    }
-    .cell {
-      width: 27px;
-      height: 27px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #dcf7ff;
-      background: rgba(0, 240, 255, 0.05);
-      border-radius: 4px;
+    input[type="range"].gold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--gold-light);
+      box-shadow: 0 0 8px rgba(212, 175, 55, 0.65);
       cursor: pointer;
-      transition: 0.14s;
     }
-    .cell:hover { background: rgba(0, 240, 255, 0.25); }
-    .cell.selected { background: var(--cyan); color: #020814; box-shadow: 0 0 10px var(--cyan); }
-    .cell.found { background: rgba(0, 255, 157, 0.24); color: var(--green); border: 1px solid var(--green); }
-
-    .word-list {
-      background: var(--panel);
-      border: 1px solid rgba(0, 240, 255, 0.3);
-      border-radius: 12px;
-      padding: 16px;
-      min-width: 230px;
-      text-align: left;
-      backdrop-filter: blur(12px);
-    }
-    .word-list h3 {
-      font-size: 0.8rem;
-      letter-spacing: 2px;
-      color: var(--cyan);
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(0, 240, 255, 0.2);
-    }
-    .word-item {
-      font-size: 0.85rem;
-      letter-spacing: 1px;
-      padding: 5px 8px;
-      border-radius: 4px;
-      margin-bottom: 2px;
-      transition: 0.2s;
-    }
-    .word-item.done {
-      color: var(--green);
-      background: rgba(0, 255, 157, 0.08);
-      text-decoration: line-through;
-      opacity: 0.8;
+    input[type="range"].gold-slider::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--gold-light);
+      border: none;
+      cursor: pointer;
     }
 
-    /* Final J.A.R.V.I.S. */
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      margin: 18px 0;
-    }
-    .stat-box {
-      background: rgba(255, 184, 0, 0.06);
-      border: 1px solid rgba(255, 184, 0, 0.32);
-      border-radius: 10px;
-      padding: 12px;
-    }
-    .stat-box .label { font-size: 0.68rem; letter-spacing: 1.5px; color: var(--gold); opacity: 0.85; }
-    .stat-box .val { font-size: 1.08rem; font-weight: bold; margin-top: 4px; color: #fff; }
-
-    .log-box {
-      background: rgba(2, 8, 16, 0.88);
-      border: 1px solid rgba(255, 184, 0, 0.25);
-      border-radius: 8px;
-      padding: 12px 14px;
-      text-align: left;
-      font-family: monospace;
-      font-size: 0.78rem;
-      color: var(--green);
-      line-height: 1.65;
-      margin-bottom: 20px;
+    .audio-bar {
+      background: rgba(7, 7, 10, 0.94);
+      border-top: 1px solid rgba(212, 175, 55, 0.28);
+      backdrop-filter: blur(14px);
     }
 
-    /* Modal Admin */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.85);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 99;
-      padding: 20px;
-    }
-    .modal-bg.active { display: flex; }
-    .modal {
-      background: #061325;
-      border: 1px solid var(--cyan);
-      border-radius: 12px;
-      padding: 24px;
-      width: 100%;
-      max-width: 480px;
-      text-align: left;
-    }
-
-    @media (max-width: 600px) {
-      .word-grid { grid-template-columns: repeat(18, 19px); gap: 1px; }
-      .cell { width: 19px; height: 19px; font-size: 0.68rem; }
-      .hud-card { padding: 24px 18px; }
+    .victory-editorial {
+      background: linear-gradient(180deg, #101014 0%, #09090c 100%);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85);
+      border-radius: 20px;
     }
   </style>
 </head>
-<body>
-  <div class="bg-grid"></div>
+<body class="flex flex-col min-h-screen">
 
-  <div class="hud-top">
-    <span><span class="dot-live"></span>STARK OS // V3.0</span>
-    <span id="hud-clock">--:--:--</span>
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold tracking-wider shadow-2xl"></div>
+
+  <!-- Minimal Top Header Bar -->
+  <header id="top-bar" class="hidden sticky top-0 z-40 w-full bg-[#070709]/92 border-b hairline-gold backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="w-2 h-2 rounded-full bg-[#d4af37] shadow-[0_0_10px_#d4af37]"></span>
+        <div>
+          <div class="font-serif-luxury text-xs sm:text-sm font-bold tracking-[0.2em] text-[#f3cf7a]">
+            STARK // ARCHIVE V2
+          </div>
+          <div id="hud-user-name" class="text-[11px] font-medium tracking-[0.18em] text-zinc-400 uppercase">
+            TONY STARK
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-medium tracking-wider">
+        <span class="px-2.5 py-1 rounded-lg border hairline-gold bg-[#111116]">
+          ÉTAPE <span id="hud-stage" class="text-[#f3cf7a] font-semibold">1/5</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg border hairline-gold bg-[#111116]">
+          BANQUE: <span class="text-[#f3cf7a] font-semibold">500 QUESTIONS</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg border hairline-gold bg-[#111116]">
+          SCORE <span id="hud-score" class="text-white font-semibold">0</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg border border-rose-500/35 bg-[#111116]">
+          ERREURS <span id="hud-errors" class="text-rose-400 font-semibold">0</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="admin-skip-btn" onclick="skipStageAdmin()" class="btn-gold-outline px-2.5 py-1 rounded-lg text-[11px] font-semibold tracking-wider">
+          Passer (Admin)
+        </button>
+        <button onclick="resetGame(false)" class="btn-crimson-outline px-2.5 py-1 rounded-lg text-[11px] font-semibold tracking-wider">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 py-8 pb-36">
+
+    <!-- ==================== 1. HIDDEN PROFILES LOGIN ==================== -->
+    <section id="screen-login" class="w-full max-w-md fade-in">
+      <div class="luxury-card p-7 sm:p-10 text-center">
+        <div class="w-12 h-12 mx-auto mb-5 rounded-full border border-[#d4af37]/60 flex items-center justify-center bg-[#070709]">
+          <svg class="w-5 h-5 text-[#f3cf7a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </div>
+
+        <p class="text-[10px] font-semibold tracking-[0.35em] text-[#d4af37] uppercase mb-2">
+          Accès Confidentiel
+        </p>
+        <h1 class="font-serif-luxury text-2xl sm:text-3xl font-bold tracking-[0.14em] text-[#f4f4f6]">
+          STARK // ARCHIVE V2
+        </h1>
+        <p class="text-xs tracking-[0.22em] text-zinc-400 uppercase mt-1.5 mb-7">
+          Édition Marvel
+        </p>
+
+        <form id="login-form" class="space-y-4 text-left">
+          <div>
+            <label for="login-username" class="block text-[10px] font-semibold tracking-[0.24em] text-zinc-400 uppercase mb-1.5">
+              Identifiant
+            </label>
+            <input
+              id="login-username"
+              type="text"
+              autocomplete="off"
+              placeholder="Saisissez votre identifiant"
+              class="w-full bg-[#070709] border border-[#d4af37]/30 rounded-xl px-4 py-3 text-sm text-[#f4f4f6] tracking-wider placeholder:text-zinc-600 focus:outline-none focus:border-[#f3cf7a] transition"
+            />
+          </div>
+          <div>
+            <label for="login-password" class="block text-[10px] font-semibold tracking-[0.24em] text-zinc-400 uppercase mb-1.5">
+              Mot de passe
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              autocomplete="off"
+              placeholder="••••••••••"
+              class="w-full bg-[#070709] border border-[#d4af37]/30 rounded-xl px-4 py-3 text-sm text-[#f4f4f6] tracking-wider placeholder:text-zinc-600 focus:outline-none focus:border-[#f3cf7a] transition"
+            />
+          </div>
+          <button type="submit" class="btn-gold-solid w-full py-3 rounded-xl text-xs tracking-[0.22em] uppercase mt-2">
+            Déverrouiller l'accès
+          </button>
+        </form>
+
+        <div id="login-error" class="hidden mt-4 text-xs font-semibold tracking-wider text-rose-400">
+          ACCÈS REFUSÉ — Identifiant ou mot de passe invalide.
+        </div>
+
+        <div class="mt-7 pt-5 border-t border-white/10 flex flex-col items-center gap-2.5">
+          <label class="btn-gold-outline px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wider cursor-pointer">
+            ♪ Charger MP3
+            <input type="file" accept="audio/*,.mp3,.wav" class="hidden" onchange="handleQuickMp3Upload(event)" />
+          </label>
+          <span id="login-track-label" class="text-[11px] text-zinc-500 truncate max-w-full">
+            Aucune musique sélectionnée
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. PERSONALIZED WELCOME ==================== -->
+    <section id="screen-welcome" class="hidden w-full max-w-xl fade-in">
+      <div class="luxury-card p-8 sm:p-12 text-center">
+        <p class="text-[10px] font-semibold tracking-[0.35em] text-emerald-400 uppercase mb-3">
+          Identité Vérifiée
+        </p>
+        <h2 class="font-serif-luxury text-2xl sm:text-3xl font-bold tracking-[0.12em] text-[#f3cf7a] mb-4">
+          Bienvenue, <span id="welcome-name">TONY STARK</span>
+        </h2>
+        <p id="welcome-message" class="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-md mx-auto mb-7"></p>
+        <div class="inline-block px-4 py-2 rounded-lg border hairline-gold bg-[#070709] text-[11px] tracking-[0.18em] text-[#f3cf7a] uppercase mb-8">
+          5 Étapes • 15 Questions Aléatoires / 500
+        </div>
+        <div>
+          <button type="button" onclick="launchProtocol()" class="btn-gold-solid px-8 py-3 rounded-xl text-xs tracking-[0.22em] uppercase">
+            Lancer le Protocole
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. QUIZ STAGE ==================== -->
+    <section id="screen-quiz" class="hidden w-full max-w-3xl fade-in">
+      <div id="quiz-card" class="luxury-card p-6 sm:p-9">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b hairline-gold">
+          <div>
+            <p id="stage-badge" class="text-[10px] font-semibold tracking-[0.28em] text-[#d4af37] uppercase">
+              ÉTAPE 1 / 5 — FACILE
+            </p>
+            <h2 id="stage-title" class="font-serif-luxury text-xl sm:text-2xl font-bold text-[#f4f4f6] mt-1">
+              Bases du MCU
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div id="timer-box" class="hidden px-3.5 py-1.5 rounded-lg border border-rose-500/70 bg-rose-500/10 text-rose-400 font-semibold text-base tracking-widest">
+              <span id="timer-val">60</span>s
+            </div>
+            <div class="px-3 py-1.5 rounded-lg border hairline-gold bg-[#070709] text-xs font-medium tracking-widest text-zinc-300">
+              Q <span id="q-current" class="text-[#f3cf7a] font-semibold">1</span> / <span id="q-total">3</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Segments -->
+        <div id="q-progress-bars" class="flex items-center gap-2 mb-7"></div>
+
+        <!-- Question Text -->
+        <h3 id="question-text" class="text-lg sm:text-2xl font-medium text-[#f4f4f6] leading-snug mb-7">
+          Question...
+        </h3>
+
+        <!-- Answer Options -->
+        <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6"></div>
+
+        <!-- Feedback & Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-3 min-h-[44px] pt-2">
+          <div id="answer-feedback" class="text-sm font-medium tracking-wide"></div>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="retry-stage5-btn" onclick="retryStage5()" class="hidden btn-crimson-outline px-5 py-2.5 rounded-xl text-xs font-semibold tracking-wider uppercase">
+              ↺ Réessayer l'Étape 5 (60s)
+            </button>
+            <button id="next-btn" onclick="nextQuestion()" class="hidden btn-gold-solid px-6 py-2.5 rounded-xl text-xs tracking-[0.18em] uppercase">
+              Suivant →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. CONFIDENTIAL VICTORY SCREEN (DM CHALLENGE) ==================== -->
+    <section id="screen-victory" class="hidden w-full max-w-2xl fade-in">
+      <div class="victory-editorial p-7 sm:p-11">
+        <p class="text-[10px] font-semibold tracking-[0.35em] text-[#d4af37] uppercase mb-3">
+          Archive Débloquée // Accès Final
+        </p>
+        <h2 class="font-serif-luxury text-2xl sm:text-3xl font-bold tracking-[0.06em] text-[#f4f4f6] leading-tight mb-4">
+          FÉLICITATIONS — PROTOCOLE VALIDÉ.
+        </h2>
+        <p class="text-sm sm:text-base text-zinc-300 leading-relaxed mb-8 pb-6 border-b border-white/10">
+          Si tu lis ce message, c'est que tu as réussi à passer les 5 étapes jusqu'au bout. Bravo, ce n'était pas donné.
+        </p>
+
+        <div class="space-y-4 mb-8">
+          <!-- Rule 1 -->
+          <div class="p-4 sm:p-5 rounded-xl bg-[#070709] border border-[#d4af37]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-semibold tracking-[0.25em] text-[#d4af37] uppercase block mb-1">
+                Règle 01
+              </span>
+              <p class="text-sm sm:text-base font-medium text-[#f4f4f6]">
+                ENVOIE-MOI UN MESSAGE SUR INSTAGRAM : <span class="text-[#f3cf7a] font-semibold">@chassblan.emr</span>
+              </p>
+            </div>
+            <button type="button" onclick="copyInstagramHandle()" class="btn-gold-outline px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wider whitespace-nowrap">
+              Copier @chassblan.emr
+            </button>
+          </div>
+
+          <!-- Rule 2 -->
+          <div class="p-4 sm:p-5 rounded-xl bg-[#070709] border border-white/10">
+            <span class="text-[10px] font-semibold tracking-[0.25em] text-[#d4af37] uppercase block mb-1">
+              Règle 02
+            </span>
+            <p class="text-sm sm:text-base text-zinc-200 leading-relaxed">
+              <strong class="text-white">POSE-MOI UNE QUESTION :</strong> N'importe quelle question. Tu as carte blanche. Je m'engage à y répondre obligatoirement et sans mentir.
+            </p>
+          </div>
+
+          <!-- Rule 3 -->
+          <div class="p-4 sm:p-5 rounded-xl bg-[#070709] border border-rose-500/30">
+            <span class="text-[10px] font-semibold tracking-[0.25em] text-rose-400 uppercase block mb-1">
+              Règle 03
+            </span>
+            <p class="text-sm sm:text-base text-zinc-200 leading-relaxed">
+              <strong class="text-white">LA SEULE CONDITION :</strong> Zéro triche. Ce défi ne compte que si tu as tout fait par toi-même, sans aucune utilisation d'IA (ni ChatGPT, ni Gemini, ni rien d'autre).
+            </p>
+          </div>
+        </div>
+
+        <p class="font-serif-luxury text-base sm:text-lg text-[#f3cf7a] tracking-wide mb-8">
+          J'attends ton DM. — Stark
+        </p>
+
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-2 gap-3 mb-7">
+          <div class="p-3.5 rounded-xl bg-[#070709] border hairline-gold text-center">
+            <div class="text-[10px] tracking-[0.2em] text-zinc-400 uppercase">Score Final</div>
+            <div id="victory-score" class="text-xl font-semibold text-[#f3cf7a] mt-1">0</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#070709] border border-rose-500/30 text-center">
+            <div class="text-[10px] tracking-[0.2em] text-zinc-400 uppercase">Erreurs</div>
+            <div id="victory-errors" class="text-xl font-semibold text-rose-400 mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3">
+          <button onclick="resetGame(false)" class="btn-gold-solid w-full sm:flex-1 py-3 rounded-xl text-xs tracking-[0.18em] uppercase">
+            Rejouer (Nouvelles questions)
+          </button>
+          <button onclick="resetGame(true)" class="btn-gold-outline w-full sm:w-auto px-6 py-3 rounded-xl text-xs tracking-[0.18em] uppercase">
+            Changer d'identifiant
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Persistent Bottom Audio Player Bar -->
+  <footer class="audio-bar fixed bottom-0 left-0 right-0 z-40 px-4 sm:px-6 py-2.5">
+    <div class="max-w-6xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <canvas id="visualizer" width="54" height="28" class="rounded-md border hairline-gold bg-[#070709] flex-shrink-0"></canvas>
+        <div class="min-w-0">
+          <div id="dock-user" class="text-[10px] font-semibold tracking-[0.2em] text-[#d4af37] uppercase truncate">
+            ARCHIVE PRIVÉE
+          </div>
+          <div id="dock-track" class="text-xs font-medium text-zinc-200 truncate">
+            Aucune musique chargée
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-shrink-0">
+        <button id="dock-play-btn" onclick="togglePlay()" class="btn-gold-outline px-3 py-1.5 rounded-lg text-[11px] font-semibold tracking-wider">
+          ▶ PLAY
+        </button>
+        <div class="hidden sm:flex items-center gap-2 w-24">
+          <button id="dock-mute-btn" onclick="toggleMute()" class="text-sm text-zinc-300 hover:text-[#f3cf7a]" title="Muet">
+            🔊
+          </button>
+          <input id="dock-volume" type="range" min="0" max="1" step="0.01" value="0.7" class="gold-slider w-full" oninput="setVolume(this.value)" />
+        </div>
+        <label class="btn-gold-outline px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap">
+          ♪ MP3
+          <input type="file" accept="audio/*,.mp3,.wav" class="hidden" onchange="handleQuickMp3Upload(event)" />
+        </label>
+        <button onclick="openMusicModal()" class="btn-gold-outline px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">
+          Config Musique (Admin)
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Admin Music Config Modal -->
+  <div id="music-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="luxury-card w-full max-w-xl p-6 max-h-[85vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b hairline-gold">
+        <div>
+          <p class="text-[10px] tracking-[0.25em] text-[#d4af37] uppercase">Gestion Audio</p>
+          <h3 class="font-serif-luxury text-lg font-bold text-[#f4f4f6]">Config Musique (Admin)</h3>
+        </div>
+        <button onclick="closeMusicModal()" class="btn-crimson-outline px-3 py-1 rounded-lg text-xs font-semibold">
+          Fermer
+        </button>
+      </div>
+      <p class="text-xs text-zinc-400 mb-4">
+        Assignez un fichier audio local (.mp3 / .wav) indépendant à chacun des 4 profils.
+      </p>
+      <div id="music-modal-list" class="space-y-3"></div>
+    </div>
   </div>
 
-  <!-- 1. ENTRÉE -->
-  <section id="screen-entry" class="screen active">
-    <div class="reactor"></div>
-    <h1>STARK OS</h1>
-    <p class="subtitle">Protocole d'Accès Sécurisé // Tour Stark</p>
-    <button class="btn" id="btn-enter">ACCÉDER AU SYSTÈME</button>
-  </section>
-
-  <!-- 2. MOT DE PASSE -->
-  <section id="screen-auth" class="screen">
-    <div class="hud-card">
-      <div class="badge">Authentification Requise</div>
-      <h2 style="letter-spacing:3px; color:var(--cyan);">IDENTIFICATION</h2>
-      <p style="font-size:0.84rem; opacity:0.75; margin-top:8px;">Saisissez votre clé d'accès personnelle</p>
-      <input type="password" id="input-pwd" placeholder="MOT DE PASSE" autocomplete="off">
-      <button class="btn" id="btn-login" style="width:100%;">VÉRIFIER</button>
-      <div class="error-msg" id="auth-error"></div>
-    </div>
-  </section>
-
-  <!-- 3. MESSAGE D'ACCUEIL -->
-  <section id="screen-welcome" class="screen">
-    <div class="hud-card">
-      <div class="badge" id="welcome-role"></div>
-      <h2 id="welcome-name" style="letter-spacing:3px; color:var(--cyan);"></h2>
-      <div class="typewriter" id="welcome-msg"></div>
-      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-        <button class="btn" id="btn-next">LANCER LA MATRICE</button>
-        <button class="btn btn-small" id="btn-admin-open" style="display:none; border-color:var(--green); color:var(--green);">PANNEAU ADMIN</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. MATRICE 18x18 -->
-  <section id="screen-matrix" class="screen">
-    <div class="matrix-topbar">
-      <span id="matrix-user">AGENT : --</span>
-      <span>CHRONO : <strong id="matrix-timer">00:00</strong></span>
-      <span>TROUVÉS : <strong id="found-count">0</strong> / 12</span>
-      <button class="btn btn-small" id="btn-reset-sel">EFFACER</button>
-    </div>
-    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-    <p style="font-size:0.8rem; opacity:0.75; margin-bottom:14px;">Cliquez sur la <strong>première lettre</strong> puis la <strong>dernière lettre</strong> d'un mot (ligne, colonne ou diagonale).</p>
-
-    <div class="matrix-layout">
-      <div class="grid-wrap">
-        <div class="word-grid" id="word-grid"></div>
-      </div>
-      <div class="word-list">
-        <h3>12 CIBLES CACHÉES</h3>
-        <div id="word-list-items"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. FINAL J.A.R.V.I.S. -->
-  <section id="screen-jarvis" class="screen">
-    <div class="reactor gold"></div>
-    <div class="hud-card gold">
-      <div class="badge gold">PROTOCOLE J.A.R.V.I.S. // ACCÈS DÉBLOQUÉ</div>
-      <h2 style="letter-spacing:4px; color:var(--gold); margin-bottom:6px;">DÉCRYPTAGE TERMINÉ</h2>
-      <p style="font-size:0.8rem; letter-spacing:2px; opacity:0.8;">TRANSMISSION VOCALE & HOLOGRAPHIQUE</p>
-
-      <div class="stats-row">
-        <div class="stat-box">
-          <div class="label">AGENT</div>
-          <div class="val" id="stat-name">--</div>
-        </div>
-        <div class="stat-box">
-          <div class="label">TEMPS</div>
-          <div class="val" id="stat-time">00:00</div>
-        </div>
-        <div class="stat-box">
-          <div class="label">STATUT</div>
-          <div class="val" style="color:var(--green);">100% VALIDÉ</div>
-        </div>
-      </div>
-
-      <div class="typewriter gold" id="jarvis-msg"></div>
-      <div class="log-box" id="jarvis-logs"></div>
-
-      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-        <button class="btn btn-gold" id="btn-replay-voice">REJOUER LA VOIX</button>
-        <button class="btn btn-small" onclick="location.reload()">RECOMMENCER</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- PANNEAU ADMIN -->
-  <div class="modal-bg" id="admin-modal">
-    <div class="modal">
-      <h3 style="color:var(--cyan); letter-spacing:2px; margin-bottom:12px;">PANNEAU ADMIN // STARK</h3>
-      <label style="font-size:0.8rem; color:var(--cyan);">Importer ta musique de fond (.mp3)</label>
-      <input type="file" id="mp3-upload" accept="audio/*" style="display:block; margin:8px 0 16px; color:var(--cyan); font-size:0.85rem;">
-      <div id="admin-profiles" style="font-size:0.85rem; margin-bottom:16px;"></div>
-      <button class="btn btn-small" id="btn-admin-close" style="width:100%;">FERMER</button>
-    </div>
-  </div>
+  <audio id="audio-player" loop class="hidden"></audio>
 
   <script>
-    (function () {
-      // 🔗 Colle ton Webhook Discord ici pour suivre Lina & Ayman EN LIVE :
-      const DISCORD_WEBHOOK = "TON_URL_WEBHOOK_ICI";
+    /* =====================================================================
+       SUBTLE WEB AUDIO UI EFFECTS
+       ===================================================================== */
+    let audioCtx = null;
+    let isMuted = false;
 
-      function sendLiveLog(message) {
-        if (!DISCORD_WEBHOOK || DISCORD_WEBHOOK.includes("TON_URL")) return;
-        fetch(DISCORD_WEBHOOK, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: "🛰️ **STARK OS LIVE** // " + message })
-        }).catch(() => {});
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
 
-      const USERS = {
-        "STARK": {
-          name: "TONY STARK",
-          role: "ADMIN // NIVEAU OMÉGA",
-          isAdmin: true,
-          msg: "Bonjour, Monsieur. Tous les systèmes sont en ligne, les protocoles de sécurité sont armés et le réacteur tourne à 100 %. Le monde extérieur attend, mais ce Q.G. vous appartient. Par où commence-t-on aujourd'hui, Boss ?",
-          jarvis: "Félicitations, Monsieur. Toutes les défenses de la matrice ont été franchies avec succès. J'ai transféré l'intégralité des commandes de la tour Stark sous votre contrôle absolu. Les protocoles de démonstration sont prêts pour vos invités. Comme toujours, c'est un honneur de travailler avec vous, Boss."
-        },
-        "LINA": {
-          name: "LINA",
-          role: "MEMBRE PRINCIPAL",
-          isAdmin: false,
-          msg: "Salut Lina ! Bienvenue dans le Q.G. — oui oui, t’as bien lu, t’as un accès réservé rien que pour toi. Installe-toi bien, mets-toi en mode détective parce que le petit défi qui arrive va tester ton regard. Bon courage !",
-          jarvis: "Boom, mission accomplie ! T’as tout décrypté du premier coup Lina, franchement chapeau. Je te garde une place VIP ici, t’es clairement une des seules personnes que Monsieur Stark laisse entrer sans hésiter."
-        },
-        "AYMAN": {
-          name: "AYMAN AL ZAHRANI",
-          role: "MEMBRE PRINCIPAL",
-          isAdmin: false,
-          msg: "Accès autorisé. Bienvenue dans le système, Ayman. Votre présence a été enregistrée au niveau principal par l'administrateur. Les défenses sont actives, mais un vrai défi vous attend derrière cet écran. Montrez ce que vous avez dans le ventre.",
-          jarvis: "Protocole de sécurité levé. Beau travail, Ayman. Rares sont ceux qui parviennent à percer la matrice du premier coup. J'ai mis à jour votre dossier : vous êtes officiellement reconnu comme agent de confiance de Stark Industries. Le système est à votre écoute."
+    function playTone(freq, dur = 0.06, type = 'sine', vol = 0.05, delay = 0) {
+      if (isMuted) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + dur);
+      } catch (e) {}
+    }
+
+    function sfxClick() { playTone(740, 0.045, 'triangle', 0.04); }
+    function sfxOk() {
+      playTone(523.25, 0.09, 'triangle', 0.05, 0);
+      playTone(659.25, 0.11, 'triangle', 0.05, 0.08);
+      playTone(783.99, 0.18, 'triangle', 0.06, 0.16);
+    }
+    function sfxErr() {
+      playTone(165, 0.12, 'sawtooth', 0.05, 0);
+      playTone(130, 0.16, 'sawtooth', 0.05, 0.1);
+    }
+
+    /* =====================================================================
+       HIDDEN PROFILES & LOCAL MP3 MANAGER
+       ===================================================================== */
+    const PROFILES = [
+      {
+        id: 'tony',
+        name: 'TONY STARK',
+        aliases: ['tony stark', 'stark', 'adnane', 'rmstonystark'],
+        password: 'RMSTONYSTARK',
+        welcomeMsg: 'Bienvenue Monsieur Stark. L’Archive V2 est intégralement déverrouillée à votre nom.',
+        trackName: null,
+        audioUrl: null
+      },
+      {
+        id: 'ayman',
+        name: 'AYMAN AL ZAHRANI',
+        aliases: ['ayman al zahrani', 'ayman'],
+        password: 'ayman123',
+        welcomeMsg: 'Accès validé, Ayman. Les 5 niveaux de l’épreuve Marvel sont prêts pour votre évaluation.',
+        trackName: null,
+        audioUrl: null
+      },
+      {
+        id: 'lina',
+        name: 'LINA',
+        aliases: ['lina'],
+        password: 'rdj123',
+        welcomeMsg: 'Bienvenue Lina. Votre session confidentielle sur l’Archive V2 vient de s’ouvrir.',
+        trackName: null,
+        audioUrl: null
+      },
+      {
+        id: 'alae',
+        name: 'ALAE',
+        aliases: ['alae', 'cousin alae', 'cousin'],
+        password: 'alae123',
+        welcomeMsg: 'Bienvenue Alae. Accès privé accordé au protocole final Marvel.',
+        trackName: null,
+        audioUrl: null
+      }
+    ];
+
+    let activeProfileId = 'tony';
+    const audioEl = document.getElementById('audio-player');
+    let isPlaying = false;
+    let musicVolume = 0.7;
+
+    function getActiveProfile() {
+      return PROFILES.find(p => p.id === activeProfileId) || PROFILES[0];
+    }
+
+    function authenticate(rawUser, rawPass) {
+      const normalized = rawUser.trim().toLowerCase();
+      return PROFILES.find(p => p.aliases.includes(normalized) && p.password === rawPass) || null;
+    }
+
+    function syncAudioUI(autoPlay = false) {
+      const p = getActiveProfile();
+      const label = p.trackName || 'Aucune musique chargée';
+      document.getElementById('dock-user').textContent = p.name;
+      document.getElementById('dock-track').textContent = label;
+      document.getElementById('login-track-label').textContent = p.trackName || 'Aucune musique sélectionnée';
+
+      if (p.audioUrl) {
+        if (audioEl.src !== p.audioUrl) audioEl.src = p.audioUrl;
+        audioEl.volume = musicVolume;
+        audioEl.muted = isMuted;
+        if (autoPlay) {
+          audioEl.play().then(() => {
+            isPlaying = true;
+            updatePlayBtn();
+          }).catch(() => {
+            isPlaying = false;
+            updatePlayBtn();
+          });
         }
-      };
+      } else {
+        audioEl.pause();
+        audioEl.removeAttribute('src');
+        isPlaying = false;
+      }
+      updatePlayBtn();
+    }
 
-      const TARGETS = [
-        { label: "I LOVE YOU 3000", clean: "ILOVEYOU3000" },
-        { label: "ON YOUR LEFT", clean: "ONYOURLEFT" },
-        { label: "STARK", clean: "STARK" },
-        { label: "CHASSBLAN.EMR", clean: "CHASSBLANEMR" },
-        { label: "DOOMSDAY", clean: "DOOMSDAY" },
-        { label: "ULTRON WAS RIGHT", clean: "ULTRONWASRIGHT" },
-        { label: "MULTIVERS", clean: "MULTIVERS" },
-        { label: "INCURSION", clean: "INCURSION" },
-        { label: "MJOLNIR", clean: "MJOLNIR" },
-        { label: "KAMAR TAJ", clean: "KAMARTAJ" },
-        { label: "CIVIL WAR", clean: "CIVILWAR" },
-        { label: "ENDGAME", clean: "ENDGAME" }
+    function updatePlayBtn() {
+      document.getElementById('dock-play-btn').textContent = isPlaying ? '❚❚ PAUSE' : '▶ PLAY';
+    }
+
+    function togglePlay() {
+      sfxClick();
+      const p = getActiveProfile();
+      if (!p.audioUrl) {
+        showToast('Chargez d\'abord un fichier MP3.', 'error');
+        return;
+      }
+      if (isPlaying) {
+        audioEl.pause();
+        isPlaying = false;
+      } else {
+        if (audioEl.src !== p.audioUrl) audioEl.src = p.audioUrl;
+        audioEl.volume = musicVolume;
+        audioEl.muted = isMuted;
+        audioEl.play().then(() => {
+          isPlaying = true;
+          updatePlayBtn();
+        }).catch(() => {
+          isPlaying = false;
+          updatePlayBtn();
+        });
+      }
+      updatePlayBtn();
+    }
+
+    function setVolume(val) {
+      musicVolume = parseFloat(val);
+      audioEl.volume = musicVolume;
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      audioEl.muted = isMuted;
+      document.getElementById('dock-mute-btn').textContent = isMuted ? '🔇' : '🔊';
+    }
+
+    function handleQuickMp3Upload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      assignMp3(activeProfileId, file);
+      e.target.value = '';
+    }
+
+    function assignMp3(profileId, file) {
+      const p = PROFILES.find(x => x.id === profileId);
+      if (!p) return;
+      if (p.audioUrl) URL.revokeObjectURL(p.audioUrl);
+      p.audioUrl = URL.createObjectURL(file);
+      p.trackName = file.name;
+      sfxOk();
+      showToast(`MP3 chargé pour ${p.name}`, 'success');
+      renderMusicModalList();
+      if (p.id === activeProfileId) syncAudioUI(true);
+    }
+
+    function openMusicModal() {
+      sfxClick();
+      renderMusicModalList();
+      document.getElementById('music-modal').classList.remove('hidden');
+    }
+
+    function closeMusicModal() {
+      sfxClick();
+      document.getElementById('music-modal').classList.add('hidden');
+    }
+
+    function renderMusicModalList() {
+      const container = document.getElementById('music-modal-list');
+      container.innerHTML = PROFILES.map(p => `
+        <div class="p-3.5 rounded-xl bg-[#070709] border hairline-gold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold tracking-wider text-[#f3cf7a]">${p.name}</div>
+            <div class="text-xs text-zinc-400 truncate mt-0.5">${p.trackName ? '♪ ' + p.trackName : 'Aucune musique chargée'}</div>
+          </div>
+          <label class="btn-gold-outline px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap text-center">
+            Choisir MP3
+            <input type="file" accept="audio/*,.mp3,.wav" class="hidden" onchange="if(this.files[0]) assignMp3('${p.id}', this.files[0])" />
+          </label>
+        </div>
+      `).join('');
+    }
+
+    function startVisualizer() {
+      const canvas = document.getElementById('visualizer');
+      const ctx = canvas.getContext('2d');
+      const bars = 9;
+      const loop = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const w = (canvas.width - 8) / bars;
+        const t = performance.now() * 0.007;
+        for (let i = 0; i < bars; i++) {
+          const active = isPlaying && !isMuted;
+          const h = active ? 4 + Math.abs(Math.sin(t + i * 0.8)) * (canvas.height - 8) : 3;
+          ctx.fillStyle = active ? (i % 3 === 0 ? '#f3cf7a' : '#d4af37') : 'rgba(212, 175, 55, 0.25)';
+          ctx.fillRect(4 + i * w, canvas.height - h - 2, w - 2, h);
+        }
+        requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    /* =====================================================================
+       500-QUESTION MARVEL BANK (100 PER STAGE)
+       ===================================================================== */
+    function shuffle(arr) {
+      const c = arr.slice();
+      for (let i = c.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [c[i], c[j]] = [c[j], c[i]];
+      }
+      return c;
+    }
+
+    function makeQ(q, correct, distractors) {
+      const options = shuffle([correct, ...distractors.slice(0, 3)]);
+      return { q, options, answer: options.indexOf(correct) };
+    }
+
+    function pickOthers(pool, exclude, n = 3) {
+      return shuffle(pool.filter(x => x !== exclude)).slice(0, n);
+    }
+
+    function buildQuestionBank() {
+      const heroes = [
+        ['Iron Man', 'Tony Stark'], ['Captain America', 'Steve Rogers'], ['Thor', 'Thor Odinson'],
+        ['Hulk', 'Bruce Banner'], ['Black Widow', 'Natasha Romanoff'], ['Hawkeye', 'Clint Barton'],
+        ['Spider-Man', 'Peter Parker'], ['Doctor Strange', 'Stephen Strange'], ['Black Panther', "T'Challa"],
+        ['Ant-Man', 'Scott Lang'], ['La Guêpe', 'Hope van Dyne'], ['Captain Marvel', 'Carol Danvers'],
+        ['Scarlet Witch', 'Wanda Maximoff'], ['Falcon', 'Sam Wilson'], ['Le Soldat de l’Hiver', 'Bucky Barnes'],
+        ['War Machine', 'James Rhodes'], ['Star-Lord', 'Peter Quill'], ['Daredevil', 'Matt Murdock'],
+        ['Moon Knight', 'Marc Spector'], ['She-Hulk', 'Jennifer Walters'], ['Shang-Chi', 'Shang-Chi'],
+        ['Ms. Marvel', 'Kamala Khan'], ['Wolverine', 'Logan'], ['Deadpool', 'Wade Wilson'],
+        ['Cyclope', 'Scott Summers'], ['Jean Grey', 'Jean Grey'], ['Professeur X', 'Charles Xavier'],
+        ['Magnéto', 'Erik Lehnsherr'], ['Docteur Fatalis', 'Victor Von Doom'], ['Bouffon Vert', 'Norman Osborn'],
+        ['Docteur Octopus', 'Otto Octavius'], ['Venom', 'Eddie Brock'], ['Mysterio', 'Quentin Beck'],
+        ['Killmonger', 'Erik Stevens'], ['Le Caïd', 'Wilson Fisk'], ['Punisher', 'Frank Castle'],
+        ['Ghost Rider', 'Johnny Blaze'], ['Blade', 'Eric Brooks'], ['Silver Surfer', 'Norrin Radd'],
+        ['Nova', 'Richard Rider'], ['Sentry', 'Robert Reynolds'], ['Nick Fury', 'Nicholas J. Fury']
+      ];
+      const realNames = heroes.map(h => h[1]);
+      const heroNames = heroes.map(h => h[0]);
+
+      const actors = [
+        ['Iron Man', 'Robert Downey Jr.'], ['Captain America', 'Chris Evans'], ['Thor', 'Chris Hemsworth'],
+        ['Hulk', 'Mark Ruffalo'], ['Black Widow', 'Scarlett Johansson'], ['Hawkeye', 'Jeremy Renner'],
+        ['Spider-Man (MCU)', 'Tom Holland'], ['Doctor Strange', 'Benedict Cumberbatch'], ['Black Panther', 'Chadwick Boseman'],
+        ['Ant-Man', 'Paul Rudd'], ['Captain Marvel', 'Brie Larson'], ['Wanda Maximoff', 'Elizabeth Olsen'],
+        ['Loki', 'Tom Hiddleston'], ['Star-Lord', 'Chris Pratt'], ['Thanos', 'Josh Brolin'],
+        ['Nick Fury', 'Samuel L. Jackson'], ['Wolverine', 'Hugh Jackman'], ['Deadpool', 'Ryan Reynolds'],
+        ['Daredevil', 'Charlie Cox'], ['Moon Knight', 'Oscar Isaac'], ['Killmonger', 'Michael B. Jordan'],
+        ['Shang-Chi', 'Simu Liu'], ['Gamora', 'Zoe Saldana'], ['Nebula', 'Karen Gillan'],
+        ['Drax', 'Dave Bautista'], ['Bucky Barnes', 'Sebastian Stan'], ['Sam Wilson', 'Anthony Mackie'],
+        ['Shuri', 'Letitia Wright'], ['Okoye', 'Danai Gurira'], ['Wong', 'Benedict Wong'],
+        ['Peter Parker (2002)', 'Tobey Maguire'], ['Peter Parker (2012)', 'Andrew Garfield'],
+        ['Groot (VO)', 'Vin Diesel'], ['Rocket (VO)', 'Bradley Cooper'], ['Vision', 'Paul Bettany']
+      ];
+      const actorNames = actors.map(a => a[1]);
+
+      const artifacts = [
+        ['Mjolnir', 'Thor', 'un marteau enchanté en Uru'],
+        ['Stormbreaker', 'Thor', 'une hache de guerre forgée à Nidavellir'],
+        ['Le Bouclier en Vibranium', 'Captain America', 'un disque quasi indestructible'],
+        ['L’Œil d’Agamotto', 'Doctor Strange', 'une amulette renfermant la Pierre du Temps'],
+        ['Le Tesseract', 'Loki / Crâne Rouge', 'un cube contenant la Pierre de l’Espace'],
+        ['Le Sceptre Chitauri', 'Loki', 'une arme renfermant la Pierre de l’Esprit'],
+        ['L’Éther', 'Malékith', 'une substance abritant la Pierre de la Réalité'],
+        ['L’Orbe', 'Star-Lord / Ronan', 'un globe contenant la Pierre du Pouvoir'],
+        ['Les Dix Anneaux', 'Shang-Chi', 'des bracelets anciens conférant puissance et longévité'],
+        ['La Cape de Lévitation', 'Doctor Strange', 'une relique mystique vivante'],
+        ['Le Réacteur Arc', 'Iron Man', 'une source d’énergie miniaturisée'],
+        ['Le Gant de l’Infini', 'Thanos', 'une relique conçue pour canaliser les six Pierres'],
+        ['Les Griffes en Adamantium', 'Wolverine', 'un métal quasi indestructible lié au squelette'],
+        ['Le Darkhold', 'Wanda Maximoff', 'un grimoire de magie noire'],
+        ['Le Livre des Vishanti', 'Doctor Strange', 'un grimoire de magie blanche']
+      ];
+      const artOwners = [...new Set(artifacts.map(a => a[1]))];
+      const artDescs = artifacts.map(a => a[2]);
+
+      const realms = [
+        ['Wakanda', 'le Vibranium', 'une nation africaine technologiquement avancée'],
+        ['Asgard', 'le Bifrost', 'le royaume d’Odin et de Thor'],
+        ['Vormir', 'la Pierre de l’Âme', 'une planète désolée exigeant un sacrifice'],
+        ['Titan', 'Thanos', 'une planète dévastée par la surpopulation'],
+        ['Sakaar', 'le Grand Maître', 'une planète gouvernée par des combats en arène'],
+        ['Xandar', 'les Nova Corps', 'la capitale de l’empire Nova'],
+        ['Nidavellir', 'Eitri', 'la forge stellaire des nains'],
+        ['Knowhere', 'le Collectionneur', 'la tête tranchée d’un Céleste'],
+        ['Westview', 'Wanda Maximoff', 'la ville du New Jersey piégée dans le Hex'],
+        ['Latvérie', 'Docteur Fatalis', 'une nation européenne souveraine'],
+        ['Kamar-Taj', 'l’Ancien', 'le sanctuaire des sorciers au Népal'],
+        ['Le Monde Quantique', 'Janet van Dyne', 'une dimension subatomique hors du temps']
+      ];
+      const realmLinks = realms.map(r => r[1]);
+      const realmDescs = realms.map(r => r[2]);
+
+      const events = [
+        ['Bataille de New York', '2012', 'Chitauri'],
+        ['Chute du S.H.I.E.L.D.', '2014', 'HYDRA'],
+        ['Bataille de Sokovie', '2015', 'Ultron'],
+        ['Accords de Sokovie', '2016', 'ONU'],
+        ['Le Snap de Thanos (Blip)', '2018', 'Thanos'],
+        ['Bataille finale d’Endgame', '2023', 'Thanos'],
+        ['Incidents de Westview', '2023', 'Wanda Maximoff'],
+        ['Ouverture du Multivers', '2024', 'Doctor Strange']
       ];
 
-      const SIZE = 18;
-      let currentUser = null;
-      let gridData = [];
-      let foundWords = new Set();
-      let startCell = null;
-      let customAudio = null;
-      let timerInterval = null;
-      let secondsElapsed = 0;
-
-      // Horloge HUD
-      setInterval(() => {
-        const now = new Date();
-        document.getElementById('hud-clock').textContent = now.toLocaleTimeString('fr-FR');
-      }, 1000);
-
-      function showScreen(id) {
-        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
-      }
-
-      function formatTime(sec) {
-        const m = String(Math.floor(sec / 60)).padStart(2, '0');
-        const s = String(sec % 60).padStart(2, '0');
-        return m + ':' + s;
-      }
-
-      // Audio propre : zéro bourdonnement synthétique
-      function startAmbientAudio() {
-        if (customAudio) {
-          customAudio.play().catch(() => {});
-        }
-      }
-
-      function speakJarvis(text) {
-        if (!('speechSynthesis' in window)) return;
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = 'fr-FR';
-          utter.rate = 0.96;
-          utter.pitch = 0.92;
-          window.speechSynthesis.speak(utter);
-        } catch (e) {}
-      }
-
-      document.getElementById('btn-enter').addEventListener('click', () => {
-        startAmbientAudio();
-        showScreen('screen-auth');
-        document.getElementById('input-pwd').focus();
-      });
-
-      function handleLogin() {
-        const val = document.getElementById('input-pwd').value.trim().toUpperCase();
-        const err = document.getElementById('auth-error');
-        if (USERS[val]) {
-          err.textContent = '';
-          currentUser = USERS[val];
-          sendLiveLog(`🔓 **${currentUser.name}** vient de se connecter !`);
-          document.getElementById('welcome-role').textContent = currentUser.role;
-          document.getElementById('welcome-name').textContent = currentUser.name;
-          document.getElementById('btn-admin-open').style.display = currentUser.isAdmin ? 'inline-block' : 'none';
-          showScreen('screen-welcome');
-          const el = document.getElementById('welcome-msg');
-          el.textContent = '';
-          let i = 0;
-          const timer = setInterval(() => {
-            el.textContent += currentUser.msg.charAt(i);
-            i++;
-            if (i >= currentUser.msg.length) clearInterval(timer);
-          }, 20);
-        } else {
-          err.textContent = "ACCÈS REFUSÉ // CLÉ INVALIDE";
-          document.getElementById('input-pwd').value = '';
-        }
-      }
-
-      document.getElementById('btn-login').addEventListener('click', handleLogin);
-      document.getElementById('input-pwd').addEventListener('keydown', e => {
-        if (e.key === 'Enter') handleLogin();
-      });
-
-      document.getElementById('btn-next').addEventListener('click', () => {
-        document.getElementById('matrix-user').textContent = "AGENT : " + currentUser.name;
-        sendLiveLog(`🧩 **${currentUser.name}** a lancé la matrice de décryptage.`);
-        initMatrix();
-        showScreen('screen-matrix');
-      });
-
-      document.getElementById('btn-admin-open').addEventListener('click', () => {
-        document.getElementById('admin-profiles').innerHTML = Object.entries(USERS).map(([pwd, u]) =>
-          `<div style="margin:6px 0; padding:6px 10px; border:1px solid rgba(0,240,255,0.25); border-radius:6px;">
-            <strong>${u.name}</strong> — MDP : <code>${pwd}</code>
-          </div>`
-        ).join('');
-        document.getElementById('admin-modal').classList.add('active');
-      });
-
-      document.getElementById('btn-admin-close').addEventListener('click', () => {
-        document.getElementById('admin-modal').classList.remove('active');
-      });
-
-      document.getElementById('mp3-upload').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        if (customAudio) customAudio.pause();
-        customAudio = new Audio(url);
-        customAudio.loop = true;
-        customAudio.volume = 0.45;
-        customAudio.play().catch(() => {});
-      });
-
-      function initMatrix() {
-        foundWords.clear();
-        startCell = null;
-        secondsElapsed = 0;
-        if (timerInterval) clearInterval(timerInterval);
-        document.getElementById('matrix-timer').textContent = '00:00';
-        document.getElementById('progress-fill').style.width = '0%';
-        timerInterval = setInterval(() => {
-          secondsElapsed++;
-          document.getElementById('matrix-timer').textContent = formatTime(secondsElapsed);
-        }, 1000);
-
-        document.getElementById('found-count').textContent = '0';
-
-        gridData = Array.from({ length: SIZE }, () => Array(SIZE).fill(''));
-        const dirs = [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0], [1, -1]];
-        const sorted = [...TARGETS].sort((a, b) => b.clean.length - a.clean.length);
-
-        for (const item of sorted) {
-          let placed = false;
-          let tries = 0;
-          while (!placed && tries < 300) {
-            tries++;
-            const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
-            const r = Math.floor(Math.random() * SIZE);
-            const c = Math.floor(Math.random() * SIZE);
-            const endR = r + dr * (item.clean.length - 1);
-            const endC = c + dc * (item.clean.length - 1);
-            if (endR < 0 || endR >= SIZE || endC < 0 || endC >= SIZE) continue;
-            let ok = true;
-            for (let i = 0; i < item.clean.length; i++) {
-              const ch = gridData[r + dr * i][c + dc * i];
-              if (ch !== '' && ch !== item.clean[i]) { ok = false; break; }
-            }
-            if (ok) {
-              for (let i = 0; i < item.clean.length; i++) {
-                gridData[r + dr * i][c + dc * i] = item.clean[i];
-              }
-              placed = true;
-            }
+      function fill(curated, gens, target = 100) {
+        const list = [];
+        const seen = new Set();
+        const add = (item) => {
+          if (list.length < target && item && !seen.has(item.q)) {
+            seen.add(item.q);
+            list.push(item);
           }
-        }
-
-        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ03";
-        for (let r = 0; r < SIZE; r++) {
-          for (let c = 0; c < SIZE; c++) {
-            if (gridData[r][c] === '') gridData[r][c] = chars[Math.floor(Math.random() * chars.length)];
-          }
-        }
-
-        const gridEl = document.getElementById('word-grid');
-        gridEl.innerHTML = '';
-        for (let r = 0; r < SIZE; r++) {
-          for (let c = 0; c < SIZE; c++) {
-            const div = document.createElement('div');
-            div.className = 'cell';
-            div.textContent = gridData[r][c];
-            div.dataset.r = r;
-            div.dataset.c = c;
-            div.addEventListener('click', () => onCellClick(r, c));
-            gridEl.appendChild(div);
-          }
-        }
-
-        document.getElementById('word-list-items').innerHTML = TARGETS.map(t =>
-          `<div class="word-item" id="w-${t.clean}">${t.label}</div>`
-        ).join('');
-      }
-
-      function getCellEl(r, c) {
-        return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-      }
-
-      function clearSelection() {
-        document.querySelectorAll('.cell.selected').forEach(el => el.classList.remove('selected'));
-        startCell = null;
-      }
-
-      document.getElementById('btn-reset-sel').addEventListener('click', clearSelection);
-
-      function triggerJarvisFinal() {
-        if (timerInterval) clearInterval(timerInterval);
-        sendLiveLog(`🏆 **${currentUser.name}** a TERMINÉ le décryptage en **${formatTime(secondsElapsed)}** !`);
-        document.getElementById('stat-name').textContent = currentUser.name;
-        document.getElementById('stat-time').textContent = formatTime(secondsElapsed);
-        document.getElementById('jarvis-logs').innerHTML = [
-          "> [OK] 12/12 séquences de la matrice décryptées",
-          "> [OK] Liaison directe J.A.R.V.I.S. établie",
-          "> [OK] Accréditation enregistrée pour : " + currentUser.name,
-          "> [INFO] Tous les protocoles de Stark Industries sont en ligne"
-        ].join('<br>');
-
-        showScreen('screen-jarvis');
-
-        const el = document.getElementById('jarvis-msg');
-        el.textContent = '';
+        };
+        curated.forEach(add);
         let i = 0;
-        const msg = currentUser.jarvis;
-        const typer = setInterval(() => {
-          el.textContent += msg.charAt(i);
+        let guard = 0;
+        while (list.length < target && guard < 2500) {
+          guard++;
+          add(gens[i % gens.length](guard));
           i++;
-          if (i >= msg.length) clearInterval(typer);
-        }, 22);
-
-        speakJarvis(msg);
+        }
+        return list;
       }
 
-      document.getElementById('btn-replay-voice').addEventListener('click', () => {
-        if (currentUser) speakJarvis(currentUser.jarvis);
+      const stage1 = fill([
+        makeQ("Quelle est la véritable identité d'Iron Man ?", 'Tony Stark', ['Steve Rogers', 'Bruce Banner', 'Stephen Strange']),
+        makeQ('De quel métal est composé le bouclier de Captain America ?', 'Vibranium', ['Adamantium', 'Uru', 'Titane']),
+        makeQ('Comment s’appelle le premier marteau emblématique de Thor ?', 'Mjolnir', ['Stormbreaker', 'Gungnir', 'Hofund']),
+        makeQ('Qui dirige le S.H.I.E.L.D. à la formation des Avengers ?', 'Nick Fury', ['Phil Coulson', 'Hank Pym', 'Tony Stark'])
+      ], [
+        (i) => { const [h, r] = heroes[i % heroes.length]; return makeQ(`Quelle est la véritable identité de ${h} ?`, r, pickOthers(realNames, r)); },
+        (i) => { const [h, r] = heroes[(i * 3) % heroes.length]; return makeQ(`Quel nom de héros correspond à ${r} ?`, h, pickOthers(heroNames, h)); }
+      ]);
+
+      const stage2 = fill([
+        makeQ("Combien y a-t-il de Pierres d'Infinité dans le MCU ?", '6', ['4', '5', '7']),
+        makeQ('Quelle Pierre d’Infinité est contenue dans le Tesseract ?', 'Espace', ['Temps', 'Esprit', 'Réalité']),
+        makeQ('Quelle Pierre d’Infinité se trouve sur le front de Vision ?', 'Esprit', ['Pouvoir', 'Âme', 'Espace'])
+      ], [
+        (i) => { const [a, o] = artifacts[i % artifacts.length]; return makeQ(`À quel personnage est principalement associé « ${a} » ?`, o, pickOthers(artOwners, o)); },
+        (i) => { const [a, , d] = artifacts[(i * 2) % artifacts.length]; return makeQ(`Que décrit le mieux « ${a} » ?`, d, pickOthers(artDescs, d)); },
+        (i) => { const [h, a] = actors[i % actors.length]; return makeQ(`Quel acteur/actrice incarne ${h} au cinéma ?`, a, pickOthers(actorNames, a)); }
+      ]);
+
+      const stage3 = fill([
+        makeQ('Dans la série Loki, que signifie TVA ?', 'Time Variance Authority', ['Temporal Vector Agency', 'Time Vault Alliance', 'Total Void Authority']),
+        makeQ('Dans quelle ville du New Jersey Wanda crée-t-elle son Hex ?', 'Westview', ['Newark', 'Hoboken', 'Riverdale']),
+        makeQ('Quel pont arc-en-ciel relie Asgard aux Neuf Royaumes ?', 'Le Bifrost', ['Le Pont Quantique', 'La Porte Astrale', 'Le Portail d’Odin'])
+      ], [
+        (i) => { const [r, l] = realms[i % realms.length]; return makeQ(`Quel élément est directement associé à « ${r} » ?`, l, pickOthers(realmLinks, l)); },
+        (i) => { const [r, , d] = realms[(i * 3) % realms.length]; return makeQ(`Comment définit-on « ${r} » dans l’univers Marvel ?`, d, pickOthers(realmDescs, d)); },
+        (i) => { const [h, a] = actors[(i + 5) % actors.length]; return makeQ(`Qui prête ses traits à ${h} dans les films Marvel ?`, a, pickOthers(actorNames, a)); }
+      ]);
+
+      const stage4 = fill([
+        makeQ('Qui crée Ultron dans Avengers : L’Ère d’Ultron ?', 'Tony Stark et Bruce Banner', ['Hank Pym', 'Nick Fury', 'Stephen Strange']),
+        makeQ('En quelle année se produit le Snap de Thanos (le Blip) ?', '2018', ['2016', '2020', '2023']),
+        makeQ('Quel est le vrai nom du Soldat de l’Hiver ?', 'Bucky Barnes', ['Sam Wilson', 'Clint Barton', 'John Walker'])
+      ], [
+        (i) => { const [e, y] = events[i % events.length]; return makeQ(`En quelle année se déroule « ${e} » dans le MCU ?`, y, pickOthers(['2011', '2012', '2014', '2015', '2016', '2018', '2020', '2023', '2024'], y)); },
+        (i) => { const [e, , v] = events[(i * 2) % events.length]; return makeQ(`Quel antagoniste ou groupe est lié à « ${e} » ?`, v, pickOthers(['Chitauri', 'HYDRA', 'Ultron', 'Thanos', 'Wanda Maximoff', 'ONU', 'Kree', 'Skrulls'], v)); },
+        (i) => { const [h, r] = heroes[(i * 5) % heroes.length]; return makeQ(`Dossier #${i} : identifiez l’état civil exact de ${h}.`, r, pickOthers(realNames, r)); },
+        (i) => { const [a, o] = artifacts[(i * 3) % artifacts.length]; return makeQ(`Dossier #${i} : qui est lié à la relique « ${a} » ?`, o, pickOthers(artOwners, o)); }
+      ]);
+
+      const stage5 = fill([
+        makeQ("Dans Avengers: Endgame, quelle est la dernière réplique de Tony Stark ?", 'Je suis Iron Man.', ['Avengers, rassemblement !', 'Je peux faire ça toute la journée.', 'Part de moi.']),
+        makeQ('Quel est le véritable nom du Docteur Fatalis (Doctor Doom) ?', 'Victor Von Doom', ['Nathaniel Richards', 'Otto Octavius', 'Erik Lehnsherr']),
+        makeQ('Quel acteur incarnera Doctor Doom dans Avengers: Doomsday ?', 'Robert Downey Jr.', ['Mads Mikkelsen', 'Cillian Murphy', 'Nikolaj Coster-Waldau'])
+      ], [
+        (i) => { const [h, a] = actors[(i * 3) % actors.length]; return makeQ(`Épreuve Finale #${i} : quel interprète incarne ${h} ?`, a, pickOthers(actorNames, a)); },
+        (i) => { const [r, l] = realms[(i * 2) % realms.length]; return makeQ(`Épreuve Finale #${i} : associez « ${r} » à son élément clé.`, l, pickOthers(realmLinks, l)); },
+        (i) => { const [h, r] = heroes[(i * 7) % heroes.length]; return makeQ(`Épreuve Finale #${i} : confirmez l’identité réelle de ${h}.`, r, pickOthers(realNames, r)); },
+        (i) => { const [a, , d] = artifacts[(i * 5) % artifacts.length]; return makeQ(`Épreuve Finale #${i} : fonction exacte de « ${a} » ?`, d, pickOthers(artDescs, d)); }
+      ]);
+
+      return { stage1, stage2, stage3, stage4, stage5 };
+    }
+
+    const QUESTION_BANK = buildQuestionBank();
+    let STAGES = [];
+
+    function generateRun() {
+      STAGES = [
+        { num: 1, diff: 'FACILE', title: 'Bases du MCU', pts: 100, questions: shuffle(QUESTION_BANK.stage1).slice(0, 3) },
+        { num: 2, diff: 'MOYEN', title: 'Pouvoirs & Artefacts', pts: 150, questions: shuffle(QUESTION_BANK.stage2).slice(0, 3) },
+        { num: 3, diff: 'INTERMÉDIAIRE', title: 'Royaumes & Multivers', pts: 200, questions: shuffle(QUESTION_BANK.stage3).slice(0, 3) },
+        { num: 4, diff: 'DIFFICILE', title: 'Adversaires & Détails', pts: 250, questions: shuffle(QUESTION_BANK.stage4).slice(0, 3) },
+        { num: 5, diff: 'TRÈS DIFFICILE — CHRONO 60s', title: 'Épreuve Finale', pts: 350, timed: true, questions: shuffle(QUESTION_BANK.stage5).slice(0, 3) }
+      ];
+    }
+
+    /* =====================================================================
+       GAME STATE & UI FLOW
+       ===================================================================== */
+    let stageIdx = 0;
+    let qIdx = 0;
+    let score = 0;
+    let errors = 0;
+    let locked = false;
+    let timerInterval = null;
+    let timeLeft = 60;
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold tracking-wider shadow-2xl ';
+      if (type === 'error') el.className += 'bg-[#1c070c] border-rose-500 text-rose-300';
+      else if (type === 'success') el.className += 'bg-[#071913] border-emerald-500 text-emerald-300';
+      else el.className += 'bg-[#121218] border-[#d4af37] text-[#f3cf7a]';
+      setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function showScreen(id) {
+      ['screen-login', 'screen-welcome', 'screen-quiz', 'screen-victory'].forEach(s => {
+        document.getElementById(s).classList.add('hidden');
       });
+      document.getElementById(id).classList.remove('hidden');
+    }
 
-      function onCellClick(r, c) {
-        if (!startCell) {
-          startCell = { r, c };
-          getCellEl(r, c).classList.add('selected');
-          return;
-        }
-        const dr = r - startCell.r;
-        const dc = c - startCell.c;
-        const steps = Math.max(Math.abs(dr), Math.abs(dc));
-        if (steps === 0 || (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc))) {
-          clearSelection();
-          return;
-        }
-        const stepR = dr / steps;
-        const stepC = dc / steps;
-        let word = '';
-        const coords = [];
-        for (let i = 0; i <= steps; i++) {
-          const cr = startCell.r + stepR * i;
-          const cc = startCell.c + stepC * i;
-          word += gridData[cr][cc];
-          coords.push([cr, cc]);
-        }
-        const rev = word.split('').reverse().join('');
-        const match = TARGETS.find(t => !foundWords.has(t.clean) && (t.clean === word || t.clean === rev));
-        if (match) {
-          foundWords.add(match.clean);
-          coords.forEach(([cr, cc]) => getCellEl(cr, cc).classList.add('found'));
-          document.getElementById('w-' + match.clean).classList.add('done');
-          document.getElementById('found-count').textContent = foundWords.size;
-          document.getElementById('progress-fill').style.width = ((foundWords.size / TARGETS.length) * 100) + '%';
-          sendLiveLog(`✅ **${currentUser.name}** a trouvé **${match.label}** (${foundWords.size}/12)`);
-          if (foundWords.size === TARGETS.length) {
-            setTimeout(triggerJarvisFinal, 600);
-          }
-        }
-        clearSelection();
+    function updateHud() {
+      const p = getActiveProfile();
+      document.getElementById('hud-user-name').textContent = p.name;
+      document.getElementById('hud-stage').textContent = `${Math.min(stageIdx + 1, 5)}/5`;
+      document.getElementById('hud-score').textContent = score;
+      document.getElementById('hud-errors').textContent = errors;
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
       }
-    })();
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = 60;
+      document.getElementById('timer-val').textContent = timeLeft;
+      document.getElementById('timer-box').classList.remove('hidden');
+      document.getElementById('quiz-card').classList.add('timer-alert');
+      document.getElementById('retry-stage5-btn').classList.add('hidden');
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer-val').textContent = timeLeft;
+        if (timeLeft <= 10 && timeLeft > 0) playTone(560, 0.04, 'square', 0.025);
+        if (timeLeft <= 0) {
+          stopTimer();
+          locked = true;
+          errors++;
+          updateHud();
+          sfxErr();
+          const fb = document.getElementById('answer-feedback');
+          fb.className = 'text-sm font-semibold text-rose-400';
+          fb.textContent = 'Temps écoulé. Vous pouvez réessayer l’Étape 5.';
+          document.getElementById('next-btn').classList.add('hidden');
+          document.getElementById('retry-stage5-btn').classList.remove('hidden');
+          document.querySelectorAll('#options-grid button').forEach(b => (b.disabled = true));
+        }
+      }, 1000);
+    }
+
+    function retryStage5() {
+      sfxClick();
+      STAGES[4].questions = shuffle(QUESTION_BANK.stage5).slice(0, 3);
+      loadStage(4);
+    }
+
+    function launchProtocol() {
+      sfxClick();
+      document.getElementById('top-bar').classList.remove('hidden');
+      document.getElementById('admin-skip-btn').classList.remove('hidden');
+      loadStage(0);
+    }
+
+    function loadStage(idx) {
+      stageIdx = idx;
+      qIdx = 0;
+      updateHud();
+
+      const st = STAGES[idx];
+      const card = document.getElementById('quiz-card');
+      if (st.timed) startTimer();
+      else {
+        stopTimer();
+        document.getElementById('timer-box').classList.add('hidden');
+        card.classList.remove('timer-alert');
+        document.getElementById('retry-stage5-btn').classList.add('hidden');
+      }
+
+      document.getElementById('stage-badge').textContent = `ÉTAPE ${st.num} / 5 — ${st.diff}`;
+      document.getElementById('stage-title').textContent = st.title;
+      document.getElementById('q-total').textContent = st.questions.length;
+      showScreen('screen-quiz');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      locked = false;
+      const st = STAGES[stageIdx];
+      const q = st.questions[qIdx];
+
+      document.getElementById('q-current').textContent = qIdx + 1;
+      document.getElementById('question-text').textContent = q.q;
+      document.getElementById('answer-feedback').textContent = '';
+      document.getElementById('next-btn').classList.add('hidden');
+
+      document.getElementById('q-progress-bars').innerHTML = st.questions.map((_, i) => {
+        const cls = i < qIdx ? 'bg-emerald-500' : i === qIdx ? 'bg-[#d4af37]' : 'bg-white/10';
+        return `<div class="h-1 flex-1 rounded-full ${cls} transition-all"></div>`;
+      }).join('');
+
+      const letters = ['A', 'B', 'C', 'D'];
+      document.getElementById('options-grid').innerHTML = q.options.map((opt, idx) => `
+        <button type="button" onclick="chooseOption(${idx}, this)" class="option-card p-4 flex items-start gap-3">
+          <span class="w-7 h-7 rounded-lg border hairline-gold bg-[#070709] text-[#f3cf7a] text-xs font-semibold flex items-center justify-center flex-shrink-0">
+            ${letters[idx]}
+          </span>
+          <span class="text-sm sm:text-base font-medium text-zinc-100 leading-snug pt-0.5">${opt}</span>
+        </button>
+      `).join('');
+    }
+
+    function chooseOption(idx, btn) {
+      if (locked) return;
+      const st = STAGES[stageIdx];
+      const q = st.questions[qIdx];
+      const fb = document.getElementById('answer-feedback');
+
+      if (idx === q.answer) {
+        locked = true;
+        btn.classList.add('correct');
+        document.querySelectorAll('#options-grid button').forEach(b => (b.disabled = true));
+        score += st.pts;
+        updateHud();
+        sfxOk();
+        fb.className = 'text-sm font-semibold text-emerald-400';
+        fb.textContent = `Bonne réponse (+${st.pts} pts)`;
+
+        const isLastQ = qIdx === st.questions.length - 1;
+        const isLastS = stageIdx === STAGES.length - 1;
+        const nextBtn = document.getElementById('next-btn');
+        nextBtn.textContent = isLastQ && isLastS ? 'Voir le message final →' : isLastQ ? `Étape ${stageIdx + 2} →` : 'Suivant →';
+        nextBtn.classList.remove('hidden');
+      } else {
+        errors++;
+        updateHud();
+        sfxErr();
+        btn.classList.add('wrong', 'shake');
+        btn.disabled = true;
+        fb.className = 'text-sm font-semibold text-rose-400';
+        fb.textContent = 'Réponse incorrecte — Essayez une autre option.';
+      }
+    }
+
+    function nextQuestion() {
+      sfxClick();
+      const st = STAGES[stageIdx];
+      if (qIdx < st.questions.length - 1) {
+        qIdx++;
+        renderQuestion();
+      } else if (stageIdx < STAGES.length - 1) {
+        loadStage(stageIdx + 1);
+      } else {
+        showVictory();
+      }
+    }
+
+    function skipStageAdmin() {
+      sfxClick();
+      if (stageIdx < STAGES.length - 1) {
+        showToast(`Étape ${stageIdx + 1} passée (Admin)`, 'info');
+        loadStage(stageIdx + 1);
+      } else {
+        showVictory();
+      }
+    }
+
+    function showVictory() {
+      stopTimer();
+      sfxOk();
+      document.getElementById('victory-score').textContent = score;
+      document.getElementById('victory-errors').textContent = errors;
+      document.getElementById('admin-skip-btn').classList.add('hidden');
+      showScreen('screen-victory');
+    }
+
+    function copyInstagramHandle() {
+      sfxClick();
+      const handle = '@chassblan.emr';
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = handle;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast('Copié : @chassblan.emr', 'success');
+      } catch (e) {
+        showToast('@chassblan.emr', 'info');
+      }
+    }
+
+    function resetGame(toLogin = false) {
+      sfxClick();
+      stopTimer();
+      score = 0;
+      errors = 0;
+      stageIdx = 0;
+      qIdx = 0;
+      generateRun();
+      document.getElementById('admin-skip-btn').classList.remove('hidden');
+
+      if (toLogin) {
+        document.getElementById('top-bar').classList.add('hidden');
+        document.getElementById('login-username').value = '';
+        document.getElementById('login-password').value = '';
+        document.getElementById('login-error').classList.add('hidden');
+        showScreen('screen-login');
+      } else {
+        document.getElementById('top-bar').classList.remove('hidden');
+        loadStage(0);
+      }
+    }
+
+    /* =====================================================================
+       LOGIN SUBMISSION
+       ===================================================================== */
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = document.getElementById('login-username');
+      const p = document.getElementById('login-password');
+      const err = document.getElementById('login-error');
+      const match = authenticate(u.value, p.value);
+
+      if (match) {
+        activeProfileId = match.id;
+        err.classList.add('hidden');
+        u.value = '';
+        p.value = '';
+        sfxOk();
+        syncAudioUI(true);
+        score = 0;
+        errors = 0;
+        generateRun();
+        document.getElementById('welcome-name').textContent = match.name;
+        document.getElementById('welcome-message').textContent = match.welcomeMsg;
+        showScreen('screen-welcome');
+      } else {
+        err.classList.remove('hidden');
+        [u, p].forEach(el => {
+          el.classList.remove('shake');
+          void el.offsetWidth;
+          el.classList.add('shake');
+        });
+        sfxErr();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      generateRun();
+      syncAudioUI(false);
+      startVisualizer();
+    });
   </script>
 </body>
 </html>
